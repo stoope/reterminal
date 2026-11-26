@@ -1,0 +1,5 @@
+# ESPHome build output
+.esphome/
+
+# Wi-Fi credentials, location and passwords
+secrets.yaml

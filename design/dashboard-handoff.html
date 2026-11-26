@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard handoff · reTerminal E1003</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Inter+Tight:wght@600;700&amp;display=swap">
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #ededeb; color: #161616; font: 16px/1.5 'Inter', system-ui, sans-serif; }
+  .doc { max-width: 1240px; margin: 0 auto; padding: 32px 24px 64px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 6px; }
+  h2 { font-size: 20px; margin: 40px 0 12px; }
+  p { margin: 0 0 12px; }
+  .meta { color: #555; margin-bottom: 24px; }
+  a { color: #1a1a1a; }
+  code { font-family: ui-monospace, Menlo, monospace; font-size: 14px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; margin: 0 0 12px; }
+  .toolbar label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+  .stage { position: relative; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .12), 0 8px 24px rgba(0, 0, 0, .08); }
+  .stage.fit { height: calc(1404px * var(--scale, .6)); overflow: hidden; }
+  .stage.fit .screen { transform: scale(var(--scale, .6)); transform-origin: top left; }
+  .stage.native { overflow: auto; }
+  .screen { position: relative; width: 1872px; height: 1404px; line-height: normal; }
+  .grid-overlay { display: none; position: absolute; inset: 0; padding: 0 32px; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 32px; pointer-events: none; }
+  .show-grid .grid-overlay { display: grid; }
+  .grid-overlay span { background: rgba(255, 0, 0, .1); }
+  .table-wrap { overflow-x: auto; background: #fff; border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 15px; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid #deded9; vertical-align: top; }
+  th { font-weight: 600; background: #f6f6f3; }
+  tr:last-child td { border-bottom: 0; }
+  .swatch { display: inline-block; width: 18px; height: 18px; border: 1px solid #999; border-radius: 3px; vertical-align: -4px; margin-right: 8px; }
+  ul { margin: 0 0 12px; padding-left: 20px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <defs>
+    <g id="i-sun"><circle cx="24" cy="24" r="8"></circle><path d="M24 4v5M24 39v5M4 24h5M39 24h5M9.9 9.9l3.5 3.5M34.6 34.6l3.5 3.5M9.9 38.1l3.5-3.5M34.6 13.4l3.5-3.5"></path></g>
+    <g id="i-moon"><path d="M39.3 28.7A16 16 0 1 1 19.3 8.7a15 15 0 0 0 20 20z"></path></g>
+    <g id="i-partly"><circle cx="17" cy="17" r="7"></circle><path d="M17 4v3M4 17h3M7.8 7.8l2.1 2.1M26.2 7.8l-2.1 2.1M7.8 26.2l2.1-2.1"></path><path d="M17 40a7 7 0 0 1-.4-13.9 9.5 9.5 0 0 1 18.3-1.4 8 8 0 0 1 2.1 15.3z" fill="#fff"></path></g>
+    <g id="i-partly-night"><path d="M23.75 18.75A10 10 0 1 1 11.25 6.25a9.375 9.375 0 0 0 12.5 12.5z"></path><path d="M17 40a7 7 0 0 1-.4-13.9 9.5 9.5 0 0 1 18.3-1.4 8 8 0 0 1 2.1 15.3z" fill="#fff"></path></g>
+    <g id="i-cloud"><path d="M13 37a8 8 0 0 1-.5-15.9 11 11 0 0 1 21-1.6 9 9 0 0 1 1.5 17.5z"></path></g>
+    <g id="i-drizzle"><path d="M13 31a8 8 0 0 1-.5-15.9 11 11 0 0 1 21-1.6 9 9 0 0 1 1.5 17.5z"></path><path d="M16 38v.1M24 41v.1M32 38v.1M20 45v.1M28 45v.1" stroke-width="5.5"></path></g>
+    <g id="i-rain"><path d="M13 31a8 8 0 0 1-.5-15.9 11 11 0 0 1 21-1.6 9 9 0 0 1 1.5 17.5z"></path><path d="M17 36l-2 6M25 36l-2 6M33 36l-2 6"></path></g>
+    <g id="i-fog"><path d="M10 14h28M6 22h36M10 30h28M16 38h16"></path></g>
+    <g id="i-sunrise"><path d="M14 36a10 10 0 0 1 20 0M6 36h36M14 42h20M24 20V6M18 12l6-6 6 6"></path></g>
+    <g id="i-sunset"><path d="M14 36a10 10 0 0 1 20 0M6 36h36M14 42h20M24 6v14M18 14l6 6 6-6"></path></g>
+  </defs>
+</svg>
+
+<div class="doc">
+  <h1>Dashboard handoff · reTerminal E1003</h1>
+  <p class="meta">Final "01 · Dashboard" design as implemented in <a href="../dashboard.h">dashboard.h</a> and <a href="../reterminal-e1003.yaml">reterminal-e1003.yaml</a>. Values are sample data for Amsterdam on Thursday 26 November 2026; the rain bars show a sample shower. Behaviour, setup and data terms: <a href="../README.md">README</a>.</p>
+
+  <div class="toolbar">
+    <label><input type="checkbox" id="toggle-grid"> Show 12-column grid</label>
+    <label><input type="checkbox" id="toggle-native"> Actual size (1872 × 1404)</label>
+  </div>
+
+  <div class="stage fit" id="stage">
+    <div class="screen">
+      <main style="width: 1872px; height: 1404px; box-sizing: border-box; padding: 32px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: 424px 256px minmax(0, 1fr) 280px; gap: 32px; background: #ffffff; color: #000000; font-family: 'Inter', sans-serif; overflow: hidden">
+
+        <div style="grid-column: span 8; min-width: 0; display: flex; flex-direction: column; justify-content: space-between">
+          <p style="margin: 0; font-size: 58px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1">Thursday 26 November</p>
+          <p style="position: relative; height: 361px; margin: 0 0 -15px -10px; font-family: 'Inter Tight', sans-serif; font-size: 440px; font-weight: 700; line-height: 0.82; white-space: nowrap"><span style="position: absolute; top: 0; left: 49px">1</span><span style="position: absolute; top: 0; left: 260px">6</span><span style="position: absolute; top: -48px; left: 522px">:</span><span style="position: absolute; top: 0; left: 639px">3</span><span style="position: absolute; top: 0; left: 906px">5</span></p>
+        </div>
+
+        <section style="grid-column: span 4; min-width: 0; border: 5px solid #000000; border-radius: 32px; padding: 28px 36px 26px; display: flex; flex-direction: column; justify-content: space-between">
+          <h2 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap">Outside now</h2>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px">
+            <p style="margin: 0; font-family: 'Inter Tight', sans-serif; font-size: 180px; font-weight: 700; line-height: 0.85; letter-spacing: -0.04em; white-space: nowrap">1°</p>
+            <svg viewBox="0 0 48 48" width="168" height="168" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Partly cloudy, night" style="flex: none; margin-right: -15px"><use href="#i-partly-night"></use></svg>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <p style="margin: 0; font-size: 36px; font-weight: 700">Partly cloudy</p>
+            <p style="margin: 0; font-size: 26px; font-weight: 500; color: #444444">Feels like −4° · High 1° · Low −1°</p>
+          </div>
+          <div style="display: flex; justify-content: space-between; gap: 32px; align-items: center; border-top: 3px solid #000000; padding-top: 18px; font-size: 26px; font-weight: 600">
+            <span style="display: flex; align-items: center; gap: 8px; white-space: nowrap"><svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-sunrise"></use></svg>Sunrise 08:20</span>
+            <span style="display: flex; align-items: center; gap: 8px; white-space: nowrap"><svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-sunset"></use></svg>Sunset 16:34</span>
+          </div>
+        </section>
+
+        <section style="grid-column: span 4; min-width: 0; border: 5px solid #000000; border-radius: 32px; padding: 20px 32px; display: flex; flex-direction: column; justify-content: space-between">
+          <h2 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase">Inside</h2>
+          <div style="display: flex; justify-content: space-between; gap: 36px; align-items: flex-end">
+            <div style="display: flex; flex-direction: column; gap: 6px">
+              <p style="margin: 0; font-family: 'Inter Tight', sans-serif; font-size: 96px; font-weight: 700; line-height: 0.9; letter-spacing: -0.03em; white-space: nowrap; font-variant-numeric: tabular-nums">21.4°</p>
+              <p style="margin: 0; font-size: 24px; font-weight: 500; color: #555555">Temperature</p>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 6px">
+              <p style="margin: 0; font-family: 'Inter Tight', sans-serif; font-size: 96px; font-weight: 700; line-height: 0.9; letter-spacing: -0.03em; white-space: nowrap; font-variant-numeric: tabular-nums">46%</p>
+              <p style="margin: 0; font-size: 24px; font-weight: 500; color: #555555">Humidity</p>
+            </div>
+          </div>
+        </section>
+
+        <section style="grid-column: span 4; min-width: 0; border: 5px solid #000000; border-radius: 32px; padding: 20px 32px; display: flex; flex-direction: column; gap: 8px">
+          <h2 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase">Wind &amp; air</h2>
+          <div style="flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(2, max-content); justify-content: space-between; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 8px 24px">
+            <div style="display: flex; flex-direction: column; justify-content: center; gap: 2px">
+              <p style="margin: 0; font-size: 24px; font-weight: 500; color: #555555">Wind · east</p>
+              <p style="margin: 0; font-size: 46px; font-weight: 700; line-height: 1">3 <span style="font-size: 28px; font-weight: 600">Bft</span></p>
+            </div>
+            <div style="display: flex; flex-direction: column; justify-content: center; gap: 2px">
+              <p style="margin: 0; font-size: 24px; font-weight: 500; color: #555555">Gusts</p>
+              <p style="margin: 0; font-size: 46px; font-weight: 700; line-height: 1">25 <span style="font-size: 28px; font-weight: 600">km/h</span></p>
+            </div>
+            <div style="display: flex; flex-direction: column; justify-content: center; gap: 2px">
+              <p style="margin: 0; font-size: 24px; font-weight: 500; color: #555555">Humidity</p>
+              <p style="margin: 0; font-size: 46px; font-weight: 700; line-height: 1">72<span style="font-size: 28px; font-weight: 600">%</span></p>
+            </div>
+            <div style="display: flex; flex-direction: column; justify-content: center; gap: 2px">
+              <p style="margin: 0; font-size: 24px; font-weight: 500; color: #555555">Pressure</p>
+              <p style="margin: 0; font-size: 46px; font-weight: 700; line-height: 1">1020 <span style="font-size: 28px; font-weight: 600">hPa</span></p>
+            </div>
+          </div>
+        </section>
+
+        <section style="grid-column: span 4; min-width: 0; border: 5px solid #000000; border-radius: 32px; padding: 20px 32px; display: flex; flex-direction: column; justify-content: space-between">
+        <h2 style="margin: 0; display: flex; align-items: center; gap: 28px; font-size: 22px; font-weight: 700; line-height: 1; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap">
+          <span style="display: flex; align-items: center; gap: 10px"><span style="flex: none; width: 20px; height: 20px; border-radius: 5px; background: #000000"></span>Leidseplein</span>
+          <span style="display: flex; align-items: center; gap: 10px"><span style="flex: none; width: 20px; height: 20px; box-sizing: border-box; border: 3px solid #000000; border-radius: 5px"></span>Marnixplein</span>
+        </h2>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; align-items: center; gap: 16px; height: 36px">
+            <span style="flex: none; min-width: 48px; height: 36px; box-sizing: border-box; padding: 0 9px; border-radius: 9px; background: #000000; color: #ffffff; font-size: 22px; font-weight: 700; display: flex; align-items: center; justify-content: center">1</span>
+            <p style="margin: 0; flex: 1 1 0; min-width: 0; font-size: 26px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Osdorp De Aker</p>
+            <p style="margin: 0; flex: none; font-size: 30px; font-weight: 700; white-space: nowrap">3<span style="font-size: 20px; font-weight: 600"> min</span></p>
+          </div>
+          <div style="display: flex; align-items: center; gap: 16px; height: 36px">
+            <span style="flex: none; min-width: 48px; height: 36px; box-sizing: border-box; padding: 0 9px; border-radius: 9px; border: 3px solid #000000; background: #ffffff; color: #000000; font-size: 22px; font-weight: 700; display: flex; align-items: center; justify-content: center">21</span>
+            <p style="margin: 0; flex: 1 1 0; min-width: 0; font-size: 26px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Geuzenveld</p>
+            <p style="margin: 0; flex: none; font-size: 30px; font-weight: 700; white-space: nowrap">4<span style="font-size: 20px; font-weight: 600"> min</span></p>
+          </div>
+          <div style="display: flex; align-items: center; gap: 16px; height: 36px">
+            <span style="flex: none; min-width: 48px; height: 36px; box-sizing: border-box; padding: 0 9px; border-radius: 9px; background: #000000; color: #ffffff; font-size: 22px; font-weight: 700; display: flex; align-items: center; justify-content: center">2</span>
+            <p style="margin: 0; flex: 1 1 0; min-width: 0; font-size: 26px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Nieuw Sloten</p>
+            <p style="margin: 0; flex: none; font-size: 30px; font-weight: 700; white-space: nowrap">6<span style="font-size: 20px; font-weight: 600"> min</span></p>
+          </div>
+          <div style="display: flex; align-items: center; gap: 16px; height: 36px">
+            <span style="flex: none; min-width: 48px; height: 36px; box-sizing: border-box; padding: 0 9px; border-radius: 9px; border: 3px solid #000000; background: #ffffff; color: #000000; font-size: 22px; font-weight: 700; display: flex; align-items: center; justify-content: center">18</span>
+            <p style="margin: 0; flex: 1 1 0; min-width: 0; font-size: 26px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Slotervaart</p>
+            <p style="margin: 0; flex: none; font-size: 30px; font-weight: 700; white-space: nowrap">9<span style="font-size: 20px; font-weight: 600"> min</span></p>
+          </div>
+        </div>
+        </section>
+
+        <section style="grid-column: span 8; min-width: 0; min-height: 0; border: 5px solid #000000; border-radius: 32px; padding: 18px 28px; display: flex; flex-direction: column; gap: 10px">
+          <h2 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase">Next 24 hours</h2>
+          <div style="flex: 1 1 0; min-height: 0; display: flex; justify-content: space-between; align-items: center; font-variant-numeric: tabular-nums">
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><p style="margin: 0; font-size: 28px; font-weight: 600; color: #444444">17:00</p><svg viewBox="0 0 48 48" width="80" height="80" fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Partly cloudy"><use href="#i-partly-night"></use></svg><p style="margin: 0; font-size: 44px; font-weight: 700; line-height: 1.1">1°</p></div>
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><p style="margin: 0; font-size: 28px; font-weight: 600; color: #444444">20:00</p><svg viewBox="0 0 48 48" width="80" height="80" fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Clear"><use href="#i-moon"></use></svg><p style="margin: 0; font-size: 44px; font-weight: 700; line-height: 1.1">0°</p></div>
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><p style="margin: 0; font-size: 28px; font-weight: 600; color: #444444">23:00</p><svg viewBox="0 0 48 48" width="80" height="80" fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Clear"><use href="#i-moon"></use></svg><p style="margin: 0; font-size: 44px; font-weight: 700; line-height: 1.1">−1°</p></div>
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><p style="margin: 0; font-size: 28px; font-weight: 600; color: #444444">02:00</p><svg viewBox="0 0 48 48" width="80" height="80" fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Clear"><use href="#i-moon"></use></svg><p style="margin: 0; font-size: 44px; font-weight: 700; line-height: 1.1">−1°</p></div>
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><p style="margin: 0; font-size: 28px; font-weight: 600; color: #444444">05:00</p><svg viewBox="0 0 48 48" width="80" height="80" fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Clear"><use href="#i-moon"></use></svg><p style="margin: 0; font-size: 44px; font-weight: 700; line-height: 1.1">−2°</p></div>
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><p style="margin: 0; font-size: 28px; font-weight: 600; color: #444444">08:00</p><svg viewBox="0 0 48 48" width="80" height="80" fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Clear"><use href="#i-moon"></use></svg><p style="margin: 0; font-size: 44px; font-weight: 700; line-height: 1.1">−2°</p></div>
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><p style="margin: 0; font-size: 28px; font-weight: 600; color: #444444">11:00</p><svg viewBox="0 0 48 48" width="80" height="80" fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Sunny"><use href="#i-sun"></use></svg><p style="margin: 0; font-size: 44px; font-weight: 700; line-height: 1.1">0°</p></div>
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><p style="margin: 0; font-size: 28px; font-weight: 600; color: #444444">14:00</p><svg viewBox="0 0 48 48" width="80" height="80" fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Partly cloudy"><use href="#i-partly"></use></svg><p style="margin: 0; font-size: 44px; font-weight: 700; line-height: 1.1">1°</p></div>
+          </div>
+        </section>
+
+        <section style="grid-column: span 4; min-width: 0; min-height: 0; border: 5px solid #000000; border-radius: 32px; padding: 18px 28px; display: flex; flex-direction: column; gap: 8px">
+          <h2 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase">Next 4 days</h2>
+          <div style="flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; font-variant-numeric: tabular-nums">
+            <div style="display: flex; align-items: center; gap: 16px; height: 38px"><p style="margin: 0; width: 64px; flex: none; font-size: 28px; font-weight: 700">Fri</p><svg viewBox="0 0 48 48" width="38" height="38" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><use href="#i-cloud"></use></svg><p style="margin: 0; flex: 1 1 0; min-width: 0; font-size: 26px; font-weight: 500; color: #444444; white-space: nowrap">Overcast</p><p style="margin: 0; width: 52px; flex: none; text-align: right; font-size: 30px; font-weight: 700">1°</p><p style="margin: 0; width: 56px; flex: none; text-align: right; font-size: 26px; font-weight: 500; color: #555555">−2°</p></div>
+            <div style="display: flex; align-items: center; gap: 16px; height: 38px"><p style="margin: 0; width: 64px; flex: none; font-size: 28px; font-weight: 700">Sat</p><svg viewBox="0 0 48 48" width="38" height="38" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><use href="#i-drizzle"></use></svg><p style="margin: 0; flex: 1 1 0; min-width: 0; font-size: 26px; font-weight: 500; color: #444444; white-space: nowrap">Drizzle</p><p style="margin: 0; width: 52px; flex: none; text-align: right; font-size: 30px; font-weight: 700">2°</p><p style="margin: 0; width: 56px; flex: none; text-align: right; font-size: 26px; font-weight: 500; color: #555555">−3°</p></div>
+            <div style="display: flex; align-items: center; gap: 16px; height: 38px"><p style="margin: 0; width: 64px; flex: none; font-size: 28px; font-weight: 700">Sun</p><svg viewBox="0 0 48 48" width="38" height="38" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><use href="#i-rain"></use></svg><p style="margin: 0; flex: 1 1 0; min-width: 0; font-size: 26px; font-weight: 500; color: #444444; white-space: nowrap">Showers</p><p style="margin: 0; width: 52px; flex: none; text-align: right; font-size: 30px; font-weight: 700">2°</p><p style="margin: 0; width: 56px; flex: none; text-align: right; font-size: 26px; font-weight: 500; color: #555555">1°</p></div>
+            <div style="display: flex; align-items: center; gap: 16px; height: 38px"><p style="margin: 0; width: 64px; flex: none; font-size: 28px; font-weight: 700">Mon</p><svg viewBox="0 0 48 48" width="38" height="38" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><use href="#i-fog"></use></svg><p style="margin: 0; flex: 1 1 0; min-width: 0; font-size: 26px; font-weight: 500; color: #444444; white-space: nowrap">Fog</p><p style="margin: 0; width: 52px; flex: none; text-align: right; font-size: 30px; font-weight: 700">3°</p><p style="margin: 0; width: 56px; flex: none; text-align: right; font-size: 26px; font-weight: 500; color: #555555">0°</p></div>
+          </div>
+        </section>
+
+        <section style="grid-column: span 8; min-width: 0; border: 5px solid #000000; border-radius: 32px; padding: 18px 32px 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px">
+          <h2 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase">Rain next 2 hours</h2>
+          <svg viewBox="0 0 1120 178" width="1120" height="178" role="img" aria-label="Light rain expected from 17:05 to 17:50, heaviest around 17:25, dry after that" style="display: block; font-family: 'Inter', sans-serif">
+            <path d="M0 31.7H1120M0 96.7H1120" fill="none" stroke="#999999" stroke-width="2" stroke-dasharray="8 10"></path>
+            <text x="1116" y="26" font-size="22" font-weight="600" fill="#555555" text-anchor="end">heavy</text>
+            <text x="1116" y="91" font-size="22" font-weight="600" fill="#555555" text-anchor="end">moderate</text>
+            <path d="M272.8,134.0h36.8v6.0h-36.8zM317.6,127.0h36.8v13.0h-36.8zM362.4,114.0h36.8v26.0h-36.8zM407.2,101.0h36.8v39.0h-36.8zM452.0,88.0h36.8v52.0h-36.8zM496.8,96.7h36.8v43.3h-36.8zM541.6,109.7h36.8v30.3h-36.8zM586.4,122.7h36.8v17.3h-36.8zM631.2,131.3h36.8v8.7h-36.8zM676.0,134.0h36.8v6.0h-36.8z" fill="#000000"></path>
+            <path d="M0 140H1120" fill="none" stroke="#000000" stroke-width="3"></path>
+            <text x="0" y="172" font-size="26" font-weight="700" fill="#000000" text-anchor="start">16:35</text>
+            <text x="156.8" y="172" font-size="26" font-weight="500" fill="#444444" text-anchor="middle">16:50</text>
+            <text x="291.2" y="172" font-size="26" font-weight="500" fill="#444444" text-anchor="middle">17:05</text>
+            <text x="425.6" y="172" font-size="26" font-weight="500" fill="#444444" text-anchor="middle">17:20</text>
+            <text x="560" y="172" font-size="26" font-weight="500" fill="#444444" text-anchor="middle">17:35</text>
+            <text x="694.4" y="172" font-size="26" font-weight="500" fill="#444444" text-anchor="middle">17:50</text>
+            <text x="828.8" y="172" font-size="26" font-weight="500" fill="#444444" text-anchor="middle">18:05</text>
+            <text x="963.2" y="172" font-size="26" font-weight="500" fill="#444444" text-anchor="middle">18:20</text>
+            <text x="1120" y="172" font-size="26" font-weight="500" fill="#444444" text-anchor="end">18:35</text>
+          </svg>
+        </section>
+
+        <section style="grid-column: span 4; min-width: 0; border: 5px solid #000000; border-radius: 32px; padding: 18px 32px 20px; display: flex; flex-direction: column; justify-content: space-between">
+          <h2 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase">Word of the day</h2>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <p lang="nl" style="margin: 0; font-size: 64px; font-weight: 700; line-height: 1">gezellig</p>
+            <p style="margin: 0; font-size: 28px; font-weight: 600">cosy, convivial</p>
+          </div>
+          <p lang="nl" style="margin: 0; font-size: 24px; font-weight: 500; color: #444444">“Wat een gezellige avond!”</p>
+        </section>
+      </main>
+      <div class="grid-overlay" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    </div>
+  </div>
+
+  <h2>Canvas and grid</h2>
+  <ul>
+    <li>Panel: 10.3" e-paper, 1872 × 1404 px landscape (about 227 ppi), 16 grey levels.</li>
+    <li>Grid: 12 columns, 32 px outer margin and 32 px gutters; one column is 121.33 px.</li>
+    <li>Rows: 424, 256, 284 and 280 px with 32 px between them (tops at y 32, 488, 776, 1092).</li>
+    <li>Cards: 5 px black border, 32 px corner radius, white inside.</li>
+  </ul>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Block</th><th>Columns</th><th>Box (x, y, w × h)</th><th>Inner padding</th></tr></thead>
+      <tbody>
+        <tr><td>Date and clock</td><td>1–8</td><td>32, 32, 1195 × 424</td><td>none</td></tr>
+        <tr><td>Outside now</td><td>9–12</td><td>1259, 32, 581 × 424</td><td>36 sides, 28 top, 26 bottom</td></tr>
+        <tr><td>Inside</td><td>1–4</td><td>32, 488, 581 × 256</td><td>32 sides, 20 top and bottom</td></tr>
+        <tr><td>Wind &amp; air</td><td>5–8</td><td>645, 488, 581 × 256</td><td>32 sides, 20 top and bottom</td></tr>
+        <tr><td>Departures</td><td>9–12</td><td>1259, 488, 581 × 256</td><td>32 sides, 20 top and bottom</td></tr>
+        <tr><td>Next 24 hours</td><td>1–8</td><td>32, 776, 1195 × 284</td><td>28 sides, 18 top and bottom</td></tr>
+        <tr><td>Next 4 days</td><td>9–12</td><td>1259, 776, 581 × 284</td><td>28 sides, 18 top and bottom</td></tr>
+        <tr><td>Rain next 2 hours</td><td>1–8</td><td>32, 1092, 1195 × 280</td><td>32 sides, 18 top, 20 bottom</td></tr>
+        <tr><td>Word of the day</td><td>9–12</td><td>1259, 1092, 581 × 280</td><td>32 sides, 18 top, 20 bottom</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Alignment rules</h2>
+  <ul>
+    <li>Two-column blocks (Inside, Wind &amp; air) put the second column against the right text edge; each column is left-aligned inside.</li>
+    <li>The Outside now icon is trimmed to its ink and right-aligned to the text edge, centred on the temperature row.</li>
+    <li>Next 24 hours spreads its 8 items edge to edge: the first starts at the title's left edge, the last ends at the right text edge.</li>
+    <li>Departures: the legend is an optional shared title (the part both stop names have in common) followed by a filled and an outlined swatch with each stop's label. The four rows are sorted by time; all badges take the width of the widest line number (at least 48 px) so destinations line up, and a long destination ends in an ellipsis before the minutes. 0 minutes reads "now".</li>
+    <li>Rain chart: the first time label sits flush left and the last flush right; the others are centred under their bar.</li>
+    <li>The clock uses tabular figures: each digit is centred in a fixed-width cell so the time doesn't shift as it changes.</li>
+  </ul>
+
+  <h2>Type</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Role</th><th>Font</th><th>Size / weight</th><th>Colour and notes</th></tr></thead>
+      <tbody>
+        <tr><td>Clock</td><td>Inter Tight</td><td>440 / 700</td><td>Black, tabular, −0.05 em tracking</td></tr>
+        <tr><td>Outside temperature</td><td>Inter Tight</td><td>180 / 700</td><td>Black, −0.04 em</td></tr>
+        <tr><td>Inside values</td><td>Inter Tight</td><td>96 / 700</td><td>Black, tabular, −0.03 em</td></tr>
+        <tr><td>Word of the day</td><td>Inter</td><td>64 / 700</td><td>Black; meaning 28 / 600 black; example 24 / 500 #444444</td></tr>
+        <tr><td>Date</td><td>Inter</td><td>58 / 700</td><td>Black</td></tr>
+        <tr><td>Wind values / units</td><td>Inter</td><td>46 / 700, units 28 / 600</td><td>Black</td></tr>
+        <tr><td>Hourly temperature</td><td>Inter</td><td>44 / 700</td><td>Black</td></tr>
+        <tr><td>Condition</td><td>Inter</td><td>36 / 700</td><td>Black</td></tr>
+        <tr><td>Departure minutes</td><td>Inter</td><td>30 / 700, unit 20 / 600</td><td>Black, right-aligned</td></tr>
+        <tr><td>Daily high / low</td><td>Inter</td><td>30 / 700, low 26 / 500</td><td>Black, low #555555</td></tr>
+        <tr><td>Card titles, day names</td><td>Inter</td><td>28 / 700</td><td>Titles in capitals, +0.12 em tracking</td></tr>
+        <tr><td>Hourly time</td><td>Inter</td><td>28 / 600</td><td>#444444</td></tr>
+        <tr><td>Destinations</td><td>Inter</td><td>26 / 600</td><td>Black</td></tr>
+        <tr><td>Details, conditions, chart times</td><td>Inter</td><td>26 / 500</td><td>#444444; sunrise and sunset 26 / 600 black; first chart time 26 / 700 black</td></tr>
+        <tr><td>Labels</td><td>Inter</td><td>24 / 500</td><td>#555555</td></tr>
+        <tr><td>Chart guide labels</td><td>Inter</td><td>22 / 600</td><td>#555555</td></tr>
+        <tr><td>Departure legend, line badges</td><td>Inter</td><td>22 / 700</td><td>Legend in capitals, +0.1 em tracking. Badges 36 px high, 9 px radius: white on black for the first stop, black with a 3 px outline for the second</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Colours</h2>
+  <p>All colours are exact panel grey levels (multiples of 0x11).</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Colour</th><th>Use</th></tr></thead>
+      <tbody>
+        <tr><td><span class="swatch" style="background: #000000"></span><code>#000000</code></td><td>Text, borders, icons, bars, line badges</td></tr>
+        <tr><td><span class="swatch" style="background: #444444"></span><code>#444444</code></td><td>Details, conditions, hourly times, chart times</td></tr>
+        <tr><td><span class="swatch" style="background: #555555"></span><code>#555555</code></td><td>Labels, daily low, chart guide labels</td></tr>
+        <tr><td><span class="swatch" style="background: #999999"></span><code>#999999</code></td><td>Dashed rain guides</td></tr>
+        <tr><td><span class="swatch" style="background: #ffffff"></span><code>#FFFFFF</code></td><td>Paper</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Icons</h2>
+  <p>One 48-unit stroke set (<code>icons/*.svg</code>): sun, moon, partly cloudy (day and night), cloud, fog, drizzle, rain, snow, thunder, sunrise, sunset. Drawn at 168 px (Outside now), 80 px (Next 24 hours), 38 px (Next 4 days) and 34 px (sunrise and sunset). <code>icons/render.sh</code> renders the greyscale PNGs the firmware uses.</p>
+
+  <h2>Data mapping</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Element</th><th>Source</th></tr></thead>
+      <tbody>
+        <tr><td>Date and clock</td><td>SNTP, Europe/Amsterdam; the PCF8563 clock chip keeps time across restarts</td></tr>
+        <tr><td>Outside now: temperature, condition and icon, feels like</td><td>Open-Meteo <code>current</code>: <code>temperature_2m</code>, <code>weather_code</code> with <code>is_day</code>, <code>apparent_temperature</code></td></tr>
+        <tr><td>High, low, sunrise, sunset</td><td>Open-Meteo <code>daily</code>, today</td></tr>
+        <tr><td>Wind &amp; air</td><td>Open-Meteo <code>current</code>: <code>wind_speed_10m</code> as Beaufort, <code>wind_direction_10m</code> as a compass word, <code>wind_gusts_10m</code>, <code>relative_humidity_2m</code>, <code>pressure_msl</code></td></tr>
+        <tr><td>Next 24 hours</td><td>Open-Meteo <code>hourly</code>: every 3 hours from the next full hour, 8 items</td></tr>
+        <tr><td>Next 4 days</td><td>Open-Meteo <code>daily</code>, the 4 days after today</td></tr>
+        <tr><td>Inside</td><td>On-board SHT4x sensor</td></tr>
+        <tr><td>Departures</td><td>OVapi <code>/tpc/&lt;codes&gt;</code> for one platform (direction) per stop, every 2 minutes: <code>LinePublicNumber</code>, <code>DestinationName50</code>, <code>ExpectedDepartureTime</code> (live). Trips that end at the stop and passed or cancelled ones are skipped. The next 4 count down every minute</td></tr>
+        <tr><td>Word of the day</td><td>87 built-in Dutch words with meaning and example (<code>dashboard.h</code>), a new one each day</td></tr>
+        <tr><td>Rain next 2 hours</td><td>Buienradar <code>raintext</code> in 5-minute steps, mm/h = 10^((value − 109) / 32). Bars reach full height at 3 mm/h; guides at 1 mm/h (moderate) and 2.5 mm/h (heavy). A dry forecast shows "No rain expected".</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const stage = document.getElementById('stage');
+  const fit = () => stage.style.setProperty('--scale', String(stage.clientWidth / 1872));
+  new ResizeObserver(fit).observe(stage);
+  fit();
+  document.getElementById('toggle-grid').addEventListener('change', (event) => {
+    stage.classList.toggle('show-grid', event.target.checked);
+  });
+  document.getElementById('toggle-native').addEventListener('change', (event) => {
+    stage.classList.toggle('fit', !event.target.checked);
+    stage.classList.toggle('native', event.target.checked);
+  });
+</script>
+</body>
+</html>
