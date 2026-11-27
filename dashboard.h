@@ -48,10 +48,12 @@ constexpr float COLUMN = (1872 - 2 * PAD - 11 * GUTTER) / 12.0f;  // 121.33 px
 inline int col_x(int column) { return PAD + static_cast<int>(lroundf(column * (COLUMN + GUTTER))); }
 inline int span_w(int columns) { return static_cast<int>(lroundf(columns * COLUMN + (columns - 1) * GUTTER)); }
 
-constexpr int ROW1_Y = 32, ROW1_H = 424;   // date, clock, outside now
-constexpr int ROW2_Y = 488, ROW2_H = 256;  // inside, next 4 days, departures (rows 2 to 4)
-constexpr int ROW3_Y = 776, ROW3_H = 284;  // next 24 hours
-constexpr int ROW4_Y = 1092, ROW4_H = 280; // rain next 2 hours
+constexpr int ROW1_Y = 32, ROW1_H = 424;      // date and clock, outside now
+constexpr int INSIDE_Y = 488, INSIDE_H = 94;  // inside row
+constexpr int DAYS_Y = 614, DAYS_H = 160;     // next 7 days
+constexpr int HOURS_Y = 806, HOURS_H = 284;   // next 24 hours
+constexpr int RAIN_Y = 1122, RAIN_H = 250;    // rain next 2 hours
+constexpr int ROW2_Y = INSIDE_Y;              // departures, right column, from here to the bottom
 
 // ---------------------------------------------------------------------------
 // State filled by the HTTP responses.
@@ -91,7 +93,7 @@ struct Weather {
   char sunrise[6]{}, sunset[6]{};
   Hour hours[8];
   int hour_count{0};
-  Day days[4];
+  Day days[7];
   int day_count{0};
 };
 
@@ -116,6 +118,16 @@ struct Transit {
   int count{0};
 };
 
+// Inside climate for the 24-hour lines: one sample every 10 minutes, kept in a
+// ring buffer. It starts empty after a restart.
+constexpr int HISTORY_LEN = 144;
+struct History {
+  float temp[HISTORY_LEN];
+  float hum[HISTORY_LEN];
+  int count{0};  // samples stored
+  int next{0};   // slot for the next sample
+};
+
 // What the next display update redraws. Only the drawn area is refreshed on
 // the panel, so the clock tick and the rain and departure refreshes leave the
 // rest untouched.
@@ -126,18 +138,38 @@ struct State {
   Rain rain;
   Transit transit;
   std::string transit_drawn;  // what the departures card shows now, see transit_signature()
+  History history;
   Region region{Region::FULL};
 };
 
 inline State state;
 
+inline void record_inside(float temp, float humidity) {
+  if (std::isnan(temp) || std::isnan(humidity))
+    return;
+  History &h = state.history;
+  h.temp[h.next] = temp;
+  h.hum[h.next] = humidity;
+  h.next = (h.next + 1) % HISTORY_LEN;
+  if (h.count < HISTORY_LEN)
+    h.count++;
+}
+
+inline bool history_empty() { return state.history.count == 0; }
+
+// The i-th oldest stored sample of values (state.history.temp or .hum).
+inline float history_at(const float *values, int i) {
+  const History &h = state.history;
+  return values[(h.next - h.count + i + 2 * HISTORY_LEN) % HISTORY_LEN];
+}
+
 struct Assets {
   esphome::font::Font *clock;  // glyph metrics are needed to place the colon
   BaseFont *date, *temp_big, *title, *cond, *body, *sun, *inside, *label, *hour, *hour_temp,
-      *day_hi, *small, *rain_bold, *stop, *minutes, *minutes_unit, *dest;
+      *day_lo, *small, *rain_bold, *stop, *minutes, *minutes_unit, *dest;
   BaseImage *icon_now[ICON_COUNT];   // outside now: 168 px icons trimmed to their ink
   BaseImage *icon_hour[ICON_COUNT];  // 80 px, next 24 hours
-  BaseImage *icon_day[ICON_COUNT];   // 38 px, next 4 days
+  BaseImage *icon_day[ICON_COUNT];   // 52 px, next 7 days
   BaseImage *sunrise, *sunset;
   const char *transit_names[3];  // per stop, shown under each destination
 };
@@ -289,7 +321,7 @@ inline bool parse_open_meteo(const std::string &body) {
       copy_hhmm(w.sunrise, daily["sunrise"][0] | "");
       copy_hhmm(w.sunset, daily["sunset"][0] | "");
     }
-    for (size_t i = 1; i < d_time.size() && w.day_count < 4; i++) {
+    for (size_t i = 1; i < d_time.size() && w.day_count < 7; i++) {
       Day &d = w.days[w.day_count++];
       int y = 0, m = 0, dd = 0;
       sscanf(d_time[i] | "", "%d-%d-%d", &y, &m, &dd);
@@ -494,6 +526,13 @@ inline int print_temperature(Display &it, int x, int baseline, BaseFont *font, c
   return dx + text_width(it, font, "°") - x;
 }
 
+inline int temperature_width(Display &it, BaseFont *font, const std::string &text, float tracking, int degree_gap) {
+  const size_t degree = text.rfind("°");
+  if (degree == std::string::npos)
+    return tracked_width(it, font, text.c_str(), tracking);
+  return tracked_width(it, font, text.substr(0, degree).c_str(), tracking) + degree_gap + text_width(it, font, "°");
+}
+
 // Card titles: 28 px bold capitals with 0.12 em tracking.
 inline void title(Display &it, const Assets &a, int x, int baseline, const char *text, Color color = BLACK,
                   Color background = WHITE) {
@@ -527,6 +566,13 @@ inline void card(Display &it, int x, int y, int w, int h) {
       it.filled_circle(cx, cy, R - B, WHITE);
       it.end_clipping();
     }
+  }
+}
+
+inline void thick_line(Display &it, int x0, int y0, int x1, int y1, Color color) {
+  for (int d = -2; d <= 1; d++) {
+    it.line(x0, y0 + d, x1, y1 + d, color);
+    it.line(x0 + d, y0, x1 + d, y1, color);
   }
 }
 
@@ -656,26 +702,89 @@ inline void draw_outside(Display &it, const Assets &a) {
   it.print(right, 417, a.sun, BLACK, TextAlign::BASELINE_RIGHT, sunset, WHITE);
 }
 
-inline void draw_inside(Display &it, const Assets &a, float temp, float humidity) {
-  const int x = col_x(0), width = span_w(4);
-  card(it, x, ROW2_Y, width, ROW2_H);
-  const int left = x + 37, right = x + width - 37;
-  title(it, a, left, 540, "INSIDE");
+// 24-hour line in a w x h box: oldest sample on the left, the newest marked
+// with a dot. min_span stops a flat history from stretching noise to full height.
+inline void sparkline(Display &it, int x, int y, int w, int h, const float *values, float min_span) {
+  const int n = state.history.count;
+  if (n == 0)
+    return;
+  float lo = INFINITY, hi = -INFINITY;
+  for (int i = 0; i < n; i++) {
+    lo = std::min(lo, history_at(values, i));
+    hi = std::max(hi, history_at(values, i));
+  }
+  if (hi - lo < min_span) {
+    const float mid = (hi + lo) / 2;
+    lo = mid - min_span / 2;
+    hi = mid + min_span / 2;
+  }
+  auto px = [&](int i) { return x + 6 + (n > 1 ? static_cast<int>(lroundf(i * (w - 12) / float(n - 1))) : w - 12); };
+  auto py = [&](int i) { return y + 6 + static_cast<int>(lroundf((hi - history_at(values, i)) / (hi - lo) * (h - 12))); };
+  for (int i = 1; i < n; i++)
+    thick_line(it, px(i - 1), py(i - 1), px(i), py(i), BLACK);
+  it.filled_circle(px(n - 1), py(n - 1), 5, BLACK);
+}
 
-  std::string t = temp_text(temp, true);
-  char h[12];
+// "19.6–21.8°" or "41–52%".
+inline std::string range_text(float lo, float hi, bool temperature) {
+  char buf[32];
+  if (temperature) {
+    std::string from = temp_text(lo, true);
+    from.resize(from.size() - strlen("°"));
+    snprintf(buf, sizeof(buf), "%s–%s", from.c_str(), temp_text(hi, true).c_str());
+  } else {
+    snprintf(buf, sizeof(buf), "%d–%d%%", static_cast<int>(lroundf(lo)), static_cast<int>(lroundf(hi)));
+  }
+  return buf;
+}
+
+// Inside row: the title, then temperature and humidity, each with its 24-hour
+// line and range. The three groups spread across the row with equal gaps.
+inline void draw_inside(Display &it, const Assets &a, float temp, float humidity) {
+  constexpr int SPARK_W = 200, SPARK_H = 40, GAP = 20;
+  const int x = col_x(0), width = span_w(8);
+  card(it, x, INSIDE_Y, width, INSIDE_H);
+  const int left = x + 37, right = x + width - 37;
+
+  const History &h = state.history;
+  std::string t_range = "—", h_range = "—";
+  if (h.count > 0) {
+    float tlo = INFINITY, thi = -INFINITY, hlo = INFINITY, hhi = -INFINITY;
+    for (int i = 0; i < h.count; i++) {
+      tlo = std::min(tlo, history_at(h.temp, i));
+      thi = std::max(thi, history_at(h.temp, i));
+      hlo = std::min(hlo, history_at(h.hum, i));
+      hhi = std::max(hhi, history_at(h.hum, i));
+    }
+    t_range = range_text(tlo, thi, true);
+    h_range = range_text(hlo, hhi, false);
+  }
+  const std::string t = temp_text(temp, true);
+  char hum[12];
   if (std::isnan(humidity))
-    strcpy(h, "—");
+    strcpy(hum, "—");
   else
-    snprintf(h, sizeof(h), "%d%%", static_cast<int>(lroundf(humidity)));
-  // -0.03 em tracking; the degree sign gets 0.05 em more (-2.9 + 4.8 px).
-  int t_w = print_temperature(it, left, 676, a.inside, t, -2.9f, 2);
-  // Humidity column ends at the card's right text edge.
-  int h_col = std::max(tracked_width(it, a.inside, h, -2.9f), text_width(it, a.label, "Humidity"));
-  int hx = std::max(right - h_col, left + t_w + 36);
-  print_tracked(it, hx, 676, a.inside, BLACK, WHITE, h, -2.9f);
-  it.print(left, 713, a.label, G55, TextAlign::BASELINE_LEFT, "Temperature", WHITE);
-  it.print(hx, 713, a.label, G55, TextAlign::BASELINE_LEFT, "Humidity", WHITE);
+    snprintf(hum, sizeof(hum), "%d%%", static_cast<int>(lroundf(humidity)));
+
+  // -0.03 em tracking at 48 px; the degree sign gets 0.05 em more (-1.44 + 2.4 px).
+  const int title_w = tracked_width(it, a.title, "INSIDE", 3.36f);
+  const int t_w = temperature_width(it, a.inside, t, -1.44f, 1);
+  const int h_w = tracked_width(it, a.inside, hum, -1.44f);
+  const int t_group = t_w + GAP + SPARK_W + GAP + text_width(it, a.label, t_range.c_str());
+  const int h_group = h_w + GAP + SPARK_W + GAP + text_width(it, a.label, h_range.c_str());
+  const int gap = std::max(GAP, (right - left - title_w - t_group - h_group) / 2);
+
+  title(it, a, left, INSIDE_Y + 57, "INSIDE");
+  int gx = left + title_w + gap;
+  print_temperature(it, gx, INSIDE_Y + 64, a.inside, t, -1.44f, 1);
+  sparkline(it, gx + t_w + GAP, INSIDE_Y + 27, SPARK_W, SPARK_H, h.temp, 0.6f);
+  it.print(gx + t_w + GAP + SPARK_W + GAP, INSIDE_Y + 56, a.label, G55, TextAlign::BASELINE_LEFT, t_range.c_str(),
+           WHITE);
+  gx = right - h_group;
+  print_tracked(it, gx, INSIDE_Y + 64, a.inside, BLACK, WHITE, hum, -1.44f);
+  sparkline(it, gx + h_w + GAP, INSIDE_Y + 27, SPARK_W, SPARK_H, h.hum, 4.0f);
+  it.print(gx + h_w + GAP + SPARK_W + GAP, INSIDE_Y + 56, a.label, G55, TextAlign::BASELINE_LEFT, h_range.c_str(),
+           WHITE);
 }
 
 // Departures card ("C · One list, by time"): both stops in one list sorted by
@@ -699,8 +808,9 @@ inline int upcoming(const esphome::ESPTime &now, Upcoming *out, int max_rows) {
   return n;
 }
 
-// The departures card spans rows 2 to 4 and lists this many departures.
-constexpr int TRANSIT_H = ROW2_H + GUTTER + ROW3_H + GUTTER + ROW4_H;  // 884 px
+// The departures card runs from the inside row to the bottom and lists this
+// many departures.
+constexpr int TRANSIT_H = RAIN_Y + RAIN_H - ROW2_Y;  // 884 px
 constexpr int TRANSIT_ROWS = 11;
 
 // Everything the card shows; the minute tick redraws it only when this changes.
@@ -784,9 +894,9 @@ inline void draw_transit(Display &it, const Assets &a, const esphome::ESPTime &n
 inline void draw_hours(Display &it, const Assets &a) {
   const Weather &w = state.weather;
   const int x = col_x(0), width = span_w(8);
-  card(it, x, ROW3_Y, width, ROW3_H);
+  card(it, x, HOURS_Y, width, HOURS_H);
   const int left = x + 33, right = x + width - 33;
-  title(it, a, left, 826, "NEXT 24 HOURS");
+  title(it, a, left, HOURS_Y + 50, "NEXT 24 HOURS");
   if (!w.valid || w.hour_count == 0)
     return;
   // Items spread edge to edge: the first starts at the title's left edge.
@@ -796,41 +906,58 @@ inline void draw_hours(Display &it, const Assets &a) {
   for (int i = 0; i < n; i++) {
     const Hour &h = w.hours[i];
     int cx = left + item_w / 2 + static_cast<int>(lroundf(i * (item_w + gap)));
-    it.print(cx, 878, a.hour, G44, TextAlign::BASELINE_CENTER, h.time, WHITE);
-    it.image(cx - 40, 893, a.icon_hour[h.icon]);
-    it.print(cx, 1021, a.hour_temp, BLACK, TextAlign::BASELINE_CENTER, temp_text(h.temp).c_str(), WHITE);
+    it.print(cx, HOURS_Y + 102, a.hour, G44, TextAlign::BASELINE_CENTER, h.time, WHITE);
+    it.image(cx - 40, HOURS_Y + 117, a.icon_hour[h.icon]);
+    it.print(cx, HOURS_Y + 245, a.hour_temp, BLACK, TextAlign::BASELINE_CENTER, temp_text(h.temp).c_str(), WHITE);
   }
 }
 
 inline void draw_days(Display &it, const Assets &a) {
   static const char *const DAYS[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
   const Weather &w = state.weather;
-  const int x = col_x(4), width = span_w(4);
-  card(it, x, ROW2_Y, width, ROW2_H);
+  const int x = col_x(0), width = span_w(8);
+  card(it, x, DAYS_Y, width, DAYS_H);
   const int left = x + 33, right = x + width - 33;
-  title(it, a, left, 540, "NEXT 4 DAYS");
-  if (!w.valid)
+  title(it, a, left, DAYS_Y + 50, "NEXT 7 DAYS");
+  if (!w.valid || w.day_count == 0)
     return;
-  for (int i = 0; i < w.day_count; i++) {
+  // Each day: 52 px icon, then the day over high and low. The first day starts
+  // at the left text edge and the last ends at the right one, equal gaps between.
+  const int n = w.day_count, mid = DAYS_Y + 101;
+  std::string hi[7], lo[7];
+  int item_w[7], total = 0;
+  for (int i = 0; i < n; i++) {
+    hi[i] = temp_text(w.days[i].t_max);
+    lo[i] = temp_text(w.days[i].t_min);
+    const int temps_w = text_width(it, a.rain_bold, hi[i].c_str()) + 8 + text_width(it, a.day_lo, lo[i].c_str());
+    item_w[i] = 52 + 10 + std::max(text_width(it, a.rain_bold, DAYS[w.days[i].weekday]), temps_w);
+    total += item_w[i];
+  }
+  const float gap = n > 1 ? (right - left - total) / float(n - 1) : 0;
+  float cx = left;
+  for (int i = 0; i < n; i++) {
     const Day &d = w.days[i];
-    int top = 555 + i * 42;
-    it.print(left, top + 29, a.title, BLACK, TextAlign::BASELINE_LEFT, DAYS[d.weekday], WHITE);
-    it.image(left + 80, top, a.icon_day[icon_for(d.code, true)]);
-    it.print(left + 134, top + 28, a.body, G44, TextAlign::BASELINE_LEFT, condition_text(d.code), WHITE);
-    it.print(right - 72, top + 30, a.day_hi, BLACK, TextAlign::BASELINE_RIGHT, temp_text(d.t_max).c_str(), WHITE);
-    it.print(right, top + 28, a.body, G55, TextAlign::BASELINE_RIGHT, temp_text(d.t_min).c_str(), WHITE);
+    const int ix = static_cast<int>(lroundf(cx));
+    const int tx = ix + 62;
+    it.image(ix, mid - 26, a.icon_day[icon_for(d.code, true)]);
+    it.print(tx, mid - 7, a.rain_bold, BLACK, TextAlign::BASELINE_LEFT, DAYS[d.weekday], WHITE);
+    it.print(tx, mid + 26, a.rain_bold, BLACK, TextAlign::BASELINE_LEFT, hi[i].c_str(), WHITE);
+    it.print(tx + text_width(it, a.rain_bold, hi[i].c_str()) + 8, mid + 26, a.day_lo, G55, TextAlign::BASELINE_LEFT,
+             lo[i].c_str(), WHITE);
+    cx += item_w[i] + gap;
   }
 }
 
 inline void draw_rain(Display &it, const Assets &a) {
   const Rain &r = state.rain;
-  card(it, col_x(0), ROW4_Y, span_w(8), ROW4_H);
-  title(it, a, 69, 1142, "RAIN NEXT 2 HOURS");
-  const int sx = 69, sy = 1169, sw = 1120;
-  dashed_hline(it, sx, sx + sw, sy + 32, G99);
-  dashed_hline(it, sx, sx + sw, sy + 97, G99);
-  it.print(sx + sw - 4, sy + 26, a.small, G55, TextAlign::BASELINE_RIGHT, "heavy", WHITE);
-  it.print(sx + sw - 4, sy + 91, a.small, G55, TextAlign::BASELINE_RIGHT, "moderate", WHITE);
+  card(it, col_x(0), RAIN_Y, span_w(8), RAIN_H);
+  title(it, a, 69, RAIN_Y + 50, "RAIN NEXT 2 HOURS");
+  // Chart: baseline 122 px down, bars full height (110 px) at 3 mm/h.
+  const int sx = 69, sy = RAIN_Y + 67, sw = 1120;
+  dashed_hline(it, sx, sx + sw, sy + 30, G99);
+  dashed_hline(it, sx, sx + sw, sy + 85, G99);
+  it.print(sx + sw - 4, sy + 24, a.small, G55, TextAlign::BASELINE_RIGHT, "heavy", WHITE);
+  it.print(sx + sw - 4, sy + 79, a.small, G55, TextAlign::BASELINE_RIGHT, "moderate", WHITE);
 
   if (r.valid) {
     const int n = r.mm_per_hour.size();
@@ -842,26 +969,26 @@ inline void draw_rain(Display &it, const Assets &a) {
       if (v <= 0)
         continue;
       any_rain = true;
-      int h = std::max(6, static_cast<int>(lroundf(std::min(1.0f, v / 3.0f) * 130)));
-      it.filled_rectangle(sx + static_cast<int>(i * step) + 4, sy + 140 - h, bar_w, h, BLACK);
+      int h = std::max(6, static_cast<int>(lroundf(std::min(1.0f, v / 3.0f) * 110)));
+      it.filled_rectangle(sx + static_cast<int>(i * step) + 4, sy + 122 - h, bar_w, h, BLACK);
     }
     // Every 15 minutes; the first and last labels sit flush with the chart edges.
     for (int i = 0; i < n; i += 3) {
       const char *t = r.times[i].c_str();
       if (i == 0)
-        it.print(sx, sy + 172, a.rain_bold, BLACK, TextAlign::BASELINE_LEFT, t, WHITE);
+        it.print(sx, sy + 152, a.rain_bold, BLACK, TextAlign::BASELINE_LEFT, t, WHITE);
       else if (i == n - 1)
-        it.print(sx + sw, sy + 172, a.body, G44, TextAlign::BASELINE_RIGHT, t, WHITE);
+        it.print(sx + sw, sy + 152, a.body, G44, TextAlign::BASELINE_RIGHT, t, WHITE);
       else
-        it.print(sx + static_cast<int>(lroundf(i * step + step / 2)), sy + 172, a.body, G44,
+        it.print(sx + static_cast<int>(lroundf(i * step + step / 2)), sy + 152, a.body, G44,
                  TextAlign::BASELINE_CENTER, t, WHITE);
     }
     if (!any_rain)
-      it.print(sx + sw / 2, sy + 110, a.body, G55, TextAlign::BASELINE_CENTER, "No rain expected", WHITE);
+      it.print(sx + sw / 2, sy + 80, a.body, G55, TextAlign::BASELINE_CENTER, "No rain expected", WHITE);
   } else {
-    it.print(sx + sw / 2, sy + 110, a.body, G55, TextAlign::BASELINE_CENTER, "Waiting for Buienradar", WHITE);
+    it.print(sx + sw / 2, sy + 80, a.body, G55, TextAlign::BASELINE_CENTER, "Waiting for Buienradar", WHITE);
   }
-  it.filled_rectangle(sx, sy + 139, sw, 3, BLACK);
+  it.filled_rectangle(sx, sy + 121, sw, 3, BLACK);
 }
 
 // ---------------------------------------------------------------------------
@@ -877,7 +1004,7 @@ inline void draw(Display &it, const Assets &a, const esphome::ESPTime &now, floa
       draw_clock(it, a, now);
       return;
     case Region::RAIN:
-      it.filled_rectangle(col_x(0), ROW4_Y, span_w(8), ROW4_H, WHITE);
+      it.filled_rectangle(col_x(0), RAIN_Y, span_w(8), RAIN_H, WHITE);
       draw_rain(it, a);
       return;
     case Region::TRANSIT:

@@ -99,6 +99,10 @@ sensor:
     humidity:
       id: inside_humidity
       name: Inside humidity
+      on_value:
+        then:
+          # Start the 24-hour lines with the first reading after boot.
+          - lambda: "if (dash::history_empty()) dash::record_inside(id(inside_temp).state, x);"
 
 # Any of the three buttons fetches fresh data and redraws the whole screen.
 binary_sensor:
@@ -151,12 +155,16 @@ interval:
   - interval: 2min
     then:
       - script.execute: fetch_transit
+  # Inside climate history for the 24-hour lines.
+  - interval: 10min
+    then:
+      - lambda: "dash::record_inside(id(inside_temp).state, id(inside_humidity).state);"
 
 script:
   - id: fetch_weather
     then:
       - http_request.get:
-          url: "https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code&hourly=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=Europe%2FAmsterdam&forecast_days=6&forecast_hours=25"
+          url: "https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code&hourly=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=Europe%2FAmsterdam&forecast_days=8&forecast_hours=25"
           capture_response: true
           max_response_buffer_size: 16kB
           on_response:
@@ -302,7 +310,7 @@ display:
       a.label = id(font_label);
       a.hour = id(font_hour);
       a.hour_temp = id(font_hour_temp);
-      a.day_hi = id(font_day_hi);
+      a.day_lo = id(font_day_lo);
       a.small = id(font_small);
       a.rain_bold = id(font_rain_bold);
       a.stop = id(font_stop);
@@ -318,9 +326,9 @@ display:
       esphome::display::BaseImage *i_hour[] = {id(icon_sun_80), id(icon_moon_80), id(icon_partly_day_80),
           id(icon_partly_night_80), id(icon_cloud_80), id(icon_fog_80), id(icon_drizzle_80),
           id(icon_rain_80), id(icon_snow_80), id(icon_thunder_80)};
-      esphome::display::BaseImage *i_day[] = {id(icon_sun_38), id(icon_moon_38), id(icon_partly_day_38),
-          id(icon_partly_night_38), id(icon_cloud_38), id(icon_fog_38), id(icon_drizzle_38),
-          id(icon_rain_38), id(icon_snow_38), id(icon_thunder_38)};
+      esphome::display::BaseImage *i_day[] = {id(icon_sun_52), id(icon_moon_52), id(icon_partly_day_52),
+          id(icon_partly_night_52), id(icon_cloud_52), id(icon_fog_52), id(icon_drizzle_52),
+          id(icon_rain_52), id(icon_snow_52), id(icon_thunder_52)};
       for (int i = 0; i < dash::ICON_COUNT; i++) {
         a.icon_now[i] = i_now[i];
         a.icon_hour[i] = i_hour[i];
@@ -348,7 +356,7 @@ font:
     glyphs: ["0123456789−°—"]
   - id: font_inside
     file: "gfonts://Inter Tight@700"
-    size: 96
+    size: 48
     bpp: 4
     glyphs: ["0123456789.−°%—"]
   - id: font_title
@@ -366,16 +374,17 @@ font:
     size: 44
     bpp: 4
     glyphs: ["0123456789−°—"]
-  - id: font_day_hi
-    file: "gfonts://Inter@700"
-    size: 30
-    bpp: 4
-    glyphs: ["0123456789−°—"]
+  # First rain time, and the 7-day row's day names and highs.
   - id: font_rain_bold
     file: "gfonts://Inter@700"
     size: 26
     bpp: 4
-    glyphs: ["0123456789:"]
+    glyphs: ["0123456789:−°—FMSTWadehinortu"]
+  - id: font_day_lo
+    file: "gfonts://Inter@500"
+    size: 22
+    bpp: 4
+    glyphs: ["0123456789−°—"]
   - id: font_sun
     file: "gfonts://Inter@600"
     size: 26
@@ -446,15 +455,15 @@ image:
   - { platform: file, file: icons/png/rain-80.png, id: icon_rain_80, type: GRAYSCALE }
   - { platform: file, file: icons/png/snow-80.png, id: icon_snow_80, type: GRAYSCALE }
   - { platform: file, file: icons/png/thunder-80.png, id: icon_thunder_80, type: GRAYSCALE }
-  - { platform: file, file: icons/png/sun-38.png, id: icon_sun_38, type: GRAYSCALE }
-  - { platform: file, file: icons/png/moon-38.png, id: icon_moon_38, type: GRAYSCALE }
-  - { platform: file, file: icons/png/partly-day-38.png, id: icon_partly_day_38, type: GRAYSCALE }
-  - { platform: file, file: icons/png/partly-night-38.png, id: icon_partly_night_38, type: GRAYSCALE }
-  - { platform: file, file: icons/png/cloud-38.png, id: icon_cloud_38, type: GRAYSCALE }
-  - { platform: file, file: icons/png/fog-38.png, id: icon_fog_38, type: GRAYSCALE }
-  - { platform: file, file: icons/png/drizzle-38.png, id: icon_drizzle_38, type: GRAYSCALE }
-  - { platform: file, file: icons/png/rain-38.png, id: icon_rain_38, type: GRAYSCALE }
-  - { platform: file, file: icons/png/snow-38.png, id: icon_snow_38, type: GRAYSCALE }
-  - { platform: file, file: icons/png/thunder-38.png, id: icon_thunder_38, type: GRAYSCALE }
+  - { platform: file, file: icons/png/sun-52.png, id: icon_sun_52, type: GRAYSCALE }
+  - { platform: file, file: icons/png/moon-52.png, id: icon_moon_52, type: GRAYSCALE }
+  - { platform: file, file: icons/png/partly-day-52.png, id: icon_partly_day_52, type: GRAYSCALE }
+  - { platform: file, file: icons/png/partly-night-52.png, id: icon_partly_night_52, type: GRAYSCALE }
+  - { platform: file, file: icons/png/cloud-52.png, id: icon_cloud_52, type: GRAYSCALE }
+  - { platform: file, file: icons/png/fog-52.png, id: icon_fog_52, type: GRAYSCALE }
+  - { platform: file, file: icons/png/drizzle-52.png, id: icon_drizzle_52, type: GRAYSCALE }
+  - { platform: file, file: icons/png/rain-52.png, id: icon_rain_52, type: GRAYSCALE }
+  - { platform: file, file: icons/png/snow-52.png, id: icon_snow_52, type: GRAYSCALE }
+  - { platform: file, file: icons/png/thunder-52.png, id: icon_thunder_52, type: GRAYSCALE }
   - { platform: file, file: icons/png/sunrise-34.png, id: icon_sunrise_34, type: GRAYSCALE }
   - { platform: file, file: icons/png/sunset-34.png, id: icon_sunset_34, type: GRAYSCALE }

@@ -15,7 +15,7 @@ render() {
 }
 
 for name in sun moon partly-day partly-night cloud fog drizzle rain snow thunder; do
-  for size in 168 80 38; do
+  for size in 168 80 52; do
     render "$size" "$name"
   done
 done

@@ -1,6 +1,6 @@
 # reTerminal E1003 dashboard
 
-ESPHome firmware for the Seeed reTerminal E1003 (10.3" e-paper, 1872 × 1404, 16 greys). It shows the time and date, outside weather and humidity, the on-board SHT4x indoor temperature and humidity, live departures from up to three public transport stops, the next 24 hours, the next 4 days and rain for the next 2 hours.
+ESPHome firmware for the Seeed reTerminal E1003 (10.3" e-paper, 1872 × 1404, 16 greys). It shows the time and date, outside weather and humidity, the on-board SHT4x indoor temperature and humidity with 24-hour lines, live departures from up to three public transport stops, the next 24 hours, the next 7 days and rain for the next 2 hours.
 
 The design handoff (screen, grid, type, colours, data mapping) is [design/dashboard-handoff.html](design/dashboard-handoff.html).
 
@@ -17,6 +17,7 @@ If Wi-Fi can't connect, the device opens a "reTerminal E1003 Setup" hotspot (pas
 - The clock redraws every minute with the fast DU waveform, touching only the clock area.
 - Departures are fetched every 2 minutes. The card counts down every minute and redraws with the GL16 waveform (greys, no flash) only when what it shows changes.
 - Rain refreshes every 5 minutes (only the rain block redraws).
+- The Inside row's 24-hour lines use a sample every 10 minutes, kept in memory, so they start again after a restart.
 - Weather refreshes every 15 minutes with a full GC16 redraw, which also clears e-paper ghosting. The screen also fully redraws at midnight.
 - Any of the three buttons fetches fresh data and redraws everything.
 
