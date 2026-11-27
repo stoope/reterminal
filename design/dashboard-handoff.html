@@ -72,7 +72,7 @@
         <section style="grid-column: span 4; min-width: 0; border: 5px solid #000000; border-radius: 32px; padding: 28px 36px 26px; display: flex; flex-direction: column; justify-content: space-between">
           <h2 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap">Outside now</h2>
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px">
-            <p style="margin: 0; font-family: 'Inter Tight', sans-serif; font-size: 180px; font-weight: 700; line-height: 0.85; letter-spacing: -0.04em; white-space: nowrap">1°</p>
+            <p style="margin: 0; font-family: 'Inter Tight', sans-serif; font-size: 180px; font-weight: 700; line-height: 0.85; letter-spacing: -0.04em; white-space: nowrap">1<span style="margin-left: 0.06em">°</span></p>
             <svg viewBox="0 0 48 48" width="168" height="168" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Partly cloudy, night" style="flex: none; margin-right: -15px"><use href="#i-partly-night"></use></svg>
           </div>
           <div style="display: flex; flex-direction: column; gap: 4px">
@@ -89,7 +89,7 @@
           <h2 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase">Inside</h2>
           <div style="display: flex; justify-content: space-between; gap: 36px; align-items: flex-end">
             <div style="display: flex; flex-direction: column; gap: 6px">
-              <p style="margin: 0; font-family: 'Inter Tight', sans-serif; font-size: 96px; font-weight: 700; line-height: 0.9; letter-spacing: -0.03em; white-space: nowrap; font-variant-numeric: tabular-nums">21.4°</p>
+              <p style="margin: 0; font-family: 'Inter Tight', sans-serif; font-size: 96px; font-weight: 700; line-height: 0.9; letter-spacing: -0.03em; white-space: nowrap; font-variant-numeric: tabular-nums">21.4<span style="margin-left: 0.05em">°</span></p>
               <p style="margin: 0; font-size: 24px; font-weight: 500; color: #555555">Temperature</p>
             </div>
             <div style="display: flex; flex-direction: column; gap: 6px">
@@ -257,8 +257,8 @@
       <thead><tr><th>Role</th><th>Font</th><th>Size / weight</th><th>Colour and notes</th></tr></thead>
       <tbody>
         <tr><td>Clock</td><td>Inter Tight</td><td>440 / 700</td><td>Black, tabular, −0.05 em tracking</td></tr>
-        <tr><td>Outside temperature</td><td>Inter Tight</td><td>180 / 700</td><td>Black, −0.04 em</td></tr>
-        <tr><td>Inside values</td><td>Inter Tight</td><td>96 / 700</td><td>Black, tabular, −0.03 em</td></tr>
+        <tr><td>Outside temperature</td><td>Inter Tight</td><td>180 / 700</td><td>Black, −0.04 em between digits; the degree sign gets 0.06 em more space</td></tr>
+        <tr><td>Inside values</td><td>Inter Tight</td><td>96 / 700</td><td>Black, tabular, −0.03 em; the degree sign gets 0.05 em more space</td></tr>
         <tr><td>Date</td><td>Inter</td><td>58 / 700</td><td>Black</td></tr>
         <tr><td>Wind values / units</td><td>Inter</td><td>46 / 700, units 28 / 600</td><td>Black</td></tr>
         <tr><td>Hourly temperature</td><td>Inter</td><td>44 / 700</td><td>Black</td></tr>

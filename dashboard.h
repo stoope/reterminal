@@ -494,6 +494,20 @@ inline int tracked_width(Display &it, BaseFont *font, const char *text, float tr
   return static_cast<int>(lroundf(width + tracking * std::max(0, count - 1)));
 }
 
+// A big tracked temperature: the digits keep their tracking and the degree sign
+// gets degree_gap px instead, so it doesn't read as part of the number.
+// Returns the drawn width.
+inline int print_temperature(Display &it, int x, int baseline, BaseFont *font, const std::string &text,
+                             float tracking, int degree_gap) {
+  const size_t degree = text.rfind("°");
+  if (degree == std::string::npos)
+    return print_tracked(it, x, baseline, font, BLACK, WHITE, text.c_str(), tracking);
+  const int digits_w = print_tracked(it, x, baseline, font, BLACK, WHITE, text.substr(0, degree).c_str(), tracking);
+  const int dx = x + digits_w + degree_gap;
+  it.print(dx, baseline, font, BLACK, TextAlign::BASELINE_LEFT, "°", WHITE);
+  return dx + text_width(it, font, "°") - x;
+}
+
 // Card titles: 28 px bold capitals with 0.12 em tracking.
 inline void title(Display &it, const Assets &a, int x, int baseline, const char *text, Color color = BLACK,
                   Color background = WHITE) {
@@ -635,7 +649,8 @@ inline void draw_outside(Display &it, const Assets &a) {
   const int left = x + 41, right = x + width - 41;
   title(it, a, left, 92, "OUTSIDE NOW");
 
-  print_tracked(it, left, 256, a.temp_big, BLACK, WHITE, temp_text(w.temp).c_str(), -7.2f);
+  // -0.04 em tracking; the degree sign gets 0.06 em more (-7.2 + 10.8 px).
+  print_temperature(it, left, 256, a.temp_big, temp_text(w.temp), -7.2f, 4);
   if (w.valid) {
     // Ink-trimmed icon: right edge on the text column, centred on the temperature row.
     BaseImage *icon = a.icon_now[icon_for(w.code, w.is_day)];
@@ -672,7 +687,8 @@ inline void draw_inside(Display &it, const Assets &a, float temp, float humidity
     strcpy(h, "—");
   else
     snprintf(h, sizeof(h), "%d%%", static_cast<int>(lroundf(humidity)));
-  int t_w = print_tracked(it, left, 676, a.inside, BLACK, WHITE, t.c_str(), -2.9f);
+  // -0.03 em tracking; the degree sign gets 0.05 em more (-2.9 + 4.8 px).
+  int t_w = print_temperature(it, left, 676, a.inside, t, -2.9f, 2);
   // Humidity column ends at the card's right text edge.
   int h_col = std::max(tracked_width(it, a.inside, h, -2.9f), text_width(it, a.label, "Humidity"));
   int hx = std::max(right - h_col, left + t_w + 36);
