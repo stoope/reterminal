@@ -49,9 +49,9 @@ inline int col_x(int column) { return PAD + static_cast<int>(lroundf(column * (C
 inline int span_w(int columns) { return static_cast<int>(lroundf(columns * COLUMN + (columns - 1) * GUTTER)); }
 
 constexpr int ROW1_Y = 32, ROW1_H = 424;   // date, clock, outside now
-constexpr int ROW2_Y = 488, ROW2_H = 256;  // inside, wind & air, departures
-constexpr int ROW3_Y = 776, ROW3_H = 284;  // next 24 hours, next 4 days
-constexpr int ROW4_Y = 1092, ROW4_H = 280; // rain next 2 hours, word of the day
+constexpr int ROW2_Y = 488, ROW2_H = 256;  // inside, wind & air, departures (rows 2 and 3)
+constexpr int ROW3_Y = 776, ROW3_H = 284;  // next 24 hours
+constexpr int ROW4_Y = 1092, ROW4_H = 280; // rain next 2 hours, next 4 days
 
 // ---------------------------------------------------------------------------
 // State filled by the HTTP responses.
@@ -134,7 +134,7 @@ inline State state;
 struct Assets {
   esphome::font::Font *clock;  // glyph metrics are needed to place the colon
   BaseFont *date, *temp_big, *title, *cond, *body, *sun, *inside, *label, *value, *unit, *hour, *hour_temp,
-      *day_hi, *small, *rain_bold, *legend, *minutes, *minutes_unit, *word;
+      *day_hi, *small, *rain_bold, *legend, *minutes, *minutes_unit, *dest;
   BaseImage *icon_now[ICON_COUNT];   // outside now: 168 px icons trimmed to their ink
   BaseImage *icon_hour[ICON_COUNT];  // 80 px, next 24 hours
   BaseImage *icon_day[ICON_COUNT];   // 38 px, next 4 days
@@ -743,10 +743,14 @@ inline int upcoming(const esphome::ESPTime &now, Upcoming *out, int max_rows) {
   return n;
 }
 
+// The departures card spans rows 2 and 3 and lists this many departures.
+constexpr int TRANSIT_H = ROW2_H + GUTTER + ROW3_H;  // 572 px
+constexpr int TRANSIT_ROWS = 8;
+
 // Everything the card shows; the minute tick redraws it only when this changes.
 inline std::string transit_signature(const esphome::ESPTime &now) {
-  Upcoming rows[4];
-  const int n = upcoming(now, rows, 4);
+  Upcoming rows[TRANSIT_ROWS];
+  const int n = upcoming(now, rows, TRANSIT_ROWS);
   std::string s = state.transit.valid ? "ok" : "wait";
   for (int i = 0; i < n; i++) {
     s += '|';
@@ -761,18 +765,18 @@ inline std::string transit_signature(const esphome::ESPTime &now) {
 
 inline bool transit_changed(const esphome::ESPTime &now) { return transit_signature(now) != state.transit_drawn; }
 
-inline void badge(Display &it, const Assets &a, int x, int y, int w, int h, int r, bool filled, const char *text,
+inline void badge(Display &it, BaseFont *font, int x, int y, int w, int h, int r, bool filled, const char *text,
                   int baseline) {
   fill_round_rect(it, x, y, w, h, r, BLACK);
   if (!filled)
     fill_round_rect(it, x + 3, y + 3, w - 6, h - 6, std::max(1, r - 3), WHITE);
-  it.print(x + w / 2, baseline, a.legend, filled ? WHITE : BLACK, TextAlign::BASELINE_CENTER, text,
+  it.print(x + w / 2, baseline, font, filled ? WHITE : BLACK, TextAlign::BASELINE_CENTER, text,
            filled ? BLACK : WHITE);
 }
 
 inline void draw_transit(Display &it, const Assets &a, const esphome::ESPTime &now) {
   const int x = col_x(8), width = span_w(4);
-  card(it, x, ROW2_Y, width, ROW2_H);
+  card(it, x, ROW2_Y, width, TRANSIT_H);
   const int left = x + 37, right = x + width - 37;
 
   // Legend: optional shared title, then a filled and an outlined swatch per stop.
@@ -788,39 +792,41 @@ inline void draw_transit(Display &it, const Assets &a, const esphome::ESPTime &n
   }
 
   state.transit_drawn = transit_signature(now);
-  Upcoming rows[4];
-  const int n = upcoming(now, rows, 4);
+  Upcoming rows[TRANSIT_ROWS];
+  const int n = upcoming(now, rows, TRANSIT_ROWS);
+  // Rows are 44 px high and 16 px apart, the list ending at the card's bottom text edge.
+  const int list_top = ROW2_Y + TRANSIT_H - 25 - (TRANSIT_ROWS * 44 + (TRANSIT_ROWS - 1) * 16);
   if (n == 0) {
-    it.print(left, 640, a.body, BLACK, TextAlign::BASELINE_LEFT,
+    it.print(left, list_top + 33, a.dest, BLACK, TextAlign::BASELINE_LEFT,
              state.transit.valid ? "No departures soon" : "Waiting for departures", WHITE);
     return;
   }
   // One badge width for all rows keeps the destinations aligned.
-  int badge_w = 48;
+  int badge_w = 60;
   for (int i = 0; i < n; i++)
-    badge_w = std::max(badge_w, text_width(it, a.legend, rows[i].dep->line) + 18);
+    badge_w = std::max(badge_w, text_width(it, a.title, rows[i].dep->line) + 24);
   const int unit_w = text_width(it, a.minutes_unit, " min");
   for (int i = 0; i < n; i++) {
     const Departure &d = *rows[i].dep;
-    const int top = 551 + i * 44;
-    badge(it, a, left, top, badge_w, 36, 9, d.stop == 0, d.line, top + 26);
+    const int top = list_top + i * 60;
+    badge(it, a.title, left, top, badge_w, 44, 11, d.stop == 0, d.line, top + 32);
 
     char num[8];
     int minutes_w;
     if (rows[i].minutes == 0) {
       strcpy(num, "now");
-      it.print(right, top + 29, a.minutes, BLACK, TextAlign::BASELINE_RIGHT, num, WHITE);
+      it.print(right, top + 35, a.minutes, BLACK, TextAlign::BASELINE_RIGHT, num, WHITE);
       minutes_w = text_width(it, a.minutes, num);
     } else {
       snprintf(num, sizeof(num), "%d", std::min(rows[i].minutes, 999));
-      it.print(right, top + 29, a.minutes_unit, BLACK, TextAlign::BASELINE_RIGHT, " min", WHITE);
-      it.print(right - unit_w, top + 29, a.minutes, BLACK, TextAlign::BASELINE_RIGHT, num, WHITE);
+      it.print(right, top + 35, a.minutes_unit, BLACK, TextAlign::BASELINE_RIGHT, " min", WHITE);
+      it.print(right - unit_w, top + 35, a.minutes, BLACK, TextAlign::BASELINE_RIGHT, num, WHITE);
       minutes_w = unit_w + text_width(it, a.minutes, num);
     }
 
-    const int dx = left + badge_w + 16;
-    const std::string dest = fit_text(it, a.sun, d.dest, right - minutes_w - 16 - dx);
-    it.print(dx, top + 27, a.sun, BLACK, TextAlign::BASELINE_LEFT, dest.c_str(), WHITE);
+    const int dx = left + badge_w + 18;
+    const std::string dest = fit_text(it, a.dest, d.dest, right - minutes_w - 18 - dx);
+    it.print(dx, top + 33, a.dest, BLACK, TextAlign::BASELINE_LEFT, dest.c_str(), WHITE);
   }
 }
 
@@ -849,14 +855,14 @@ inline void draw_days(Display &it, const Assets &a) {
   static const char *const DAYS[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
   const Weather &w = state.weather;
   const int x = col_x(8), width = span_w(4);
-  card(it, x, ROW3_Y, width, ROW3_H);
+  card(it, x, ROW4_Y, width, ROW4_H);
   const int left = x + 33, right = x + width - 33;
-  title(it, a, left, 826, "NEXT 4 DAYS");
+  title(it, a, left, 1142, "NEXT 4 DAYS");
   if (!w.valid)
     return;
   for (int i = 0; i < w.day_count; i++) {
     const Day &d = w.days[i];
-    int top = 841 + static_cast<int>(lroundf(i * 52.67f));
+    int top = 1157 + static_cast<int>(lroundf(i * 51.33f));
     it.print(left, top + 29, a.title, BLACK, TextAlign::BASELINE_LEFT, DAYS[d.weekday], WHITE);
     it.image(left + 80, top, a.icon_day[icon_for(d.code, true)]);
     it.print(left + 134, top + 28, a.body, G44, TextAlign::BASELINE_LEFT, condition_text(d.code), WHITE);
@@ -907,116 +913,6 @@ inline void draw_rain(Display &it, const Assets &a) {
   it.filled_rectangle(sx, sy + 139, sw, 3, BLACK);
 }
 
-// Word of the day: a new word every day, rotating through this list. A word
-// with letters the fonts lack needs those letters added to the glyphs of
-// font_word, font_unit and font_label in the YAML.
-struct Word {
-  const char *word, *meaning, *example;
-};
-
-inline const Word WORDS[] = {
-    {"gezellig", "cosy, convivial", "“Wat een gezellige avond!”"},
-    {"uitwaaien", "to clear your head in the wind", "“Zullen we gaan uitwaaien op het strand?”"},
-    {"lekker", "tasty; nice, pleasant", "“Lekker weertje vandaag!”"},
-    {"gedoe", "hassle, fuss", "“Wat een gedoe met die verbouwing.”"},
-    {"borrel", "after-work drinks", "“Kom je vrijdag ook naar de borrel?”"},
-    {"hagelslag", "chocolate sprinkles", "“Een boterham met hagelslag, graag.”"},
-    {"polderen", "to talk until everyone agrees", "“We moeten er even over polderen.”"},
-    {"stamppot", "potato and vegetable mash", "“Vanavond eten we boerenkoolstamppot.”"},
-    {"afspraak", "appointment", "“Ik heb om drie uur een afspraak.”"},
-    {"uitslapen", "to sleep in", "“Zaterdag ga ik lekker uitslapen.”"},
-    {"lekkerbekje", "battered fried fish", "“Een lekkerbekje met saus, alsjeblieft.”"},
-    {"boodschappen", "groceries", "“Ik doe even boodschappen.”"},
-    {"vergadering", "meeting", "“De vergadering duurt weer te lang.”"},
-    {"smakelijk", "enjoy your meal", "“Eet smakelijk!”"},
-    {"sowieso", "anyway, in any case", "“Ik kom sowieso morgen.”"},
-    {"eigenlijk", "actually", "“Eigenlijk heb je gelijk.”"},
-    {"overleggen", "to discuss, to consult", "“Laten we dat even overleggen.”"},
-    {"regenbui", "rain shower", "“Er komt zo een regenbui aan.”"},
-    {"tegenwind", "headwind", "“Fietsen met tegenwind is zwaar.”"},
-    {"gracht", "canal", "“We wonen aan een gracht.”"},
-    {"straks", "later, in a bit", "“Tot straks!”"},
-    {"zometeen", "in a moment", "“Ik ben er zometeen.”"},
-    {"alsjeblieft", "please; here you are", "“Twee koffie, alsjeblieft.”"},
-    {"graag gedaan", "you’re welcome", "“Graag gedaan, hoor.”"},
-    {"verjaardag", "birthday", "“Kom je naar mijn verjaardag?”"},
-    {"terras", "café terrace", "“Lekker op het terras zitten.”"},
-    {"uitje", "outing, day out", "“Het personeelsuitje was erg leuk.”"},
-    {"kopje", "cup", "“Wil je een kopje thee?”"},
-    {"koekje", "biscuit", "“Een koekje bij de koffie.”"},
-    {"ontbijt", "breakfast", "“Het ontbijt staat klaar.”"},
-    {"druk", "busy", "“Het is erg druk op de weg.”"},
-    {"rustig", "calm, quiet", "“Doe maar rustig aan.”"},
-    {"jammer", "a pity, too bad", "“Wat jammer dat je niet kunt.”"},
-    {"handig", "handy, useful", "“Wat handig, dank je!”"},
-    {"lastig", "tricky, awkward", "“Dat is best lastig.”"},
-    {"vrolijk", "cheerful", "“Ze is altijd vrolijk.”"},
-    {"zuinig", "thrifty, economical", "“Deze auto is erg zuinig.”"},
-    {"nuchter", "down-to-earth; sober", "“Ze is heel nuchter.”"},
-    {"fietspad", "cycle path", "“Blijf op het fietspad.”"},
-    {"stoep", "pavement", "“Parkeer niet op de stoep.”"},
-    {"buurt", "neighbourhood", "“Het is een rustige buurt.”"},
-    {"zolder", "attic", "“De dozen staan op zolder.”"},
-    {"bloembollen", "flower bulbs", "“Plant de bloembollen in de herfst.”"},
-    {"tulp", "tulip", "“De tulpen bloeien in april.”"},
-    {"herfst", "autumn", "“De herfst is begonnen.”"},
-    {"schaatsen", "to ice-skate", "“Als het vriest, gaan we schaatsen.”"},
-    {"ijsje", "ice cream", "“Wil je een ijsje?”"},
-    {"strand", "beach", "“We fietsen naar het strand.”"},
-    {"duinen", "dunes", "“Wandelen door de duinen.”"},
-    {"haven", "harbour", "“De boot ligt in de haven.”"},
-    {"vertraging", "delay", "“De trein heeft vertraging.”"},
-    {"overstappen", "to change trains", "“U moet overstappen in Utrecht.”"},
-    {"inchecken", "to check in", "“Vergeet niet in te checken.”"},
-    {"spits", "rush hour", "“In de spits is het erg druk.”"},
-    {"file", "traffic jam", "“We stonden een uur in de file.”"},
-    {"paraplu", "umbrella", "“Neem een paraplu mee.”"},
-    {"weerbericht", "weather forecast", "“Het weerbericht belooft zon.”"},
-    {"motregen", "drizzle", "“Het motregent al de hele dag.”"},
-    {"hoosbui", "downpour", "“Wat een hoosbui!”"},
-    {"onweer", "thunderstorm", "“Er is onweer voorspeld.”"},
-    {"benauwd", "muggy, stuffy", "“Het is benauwd vandaag.”"},
-    {"fris", "fresh, chilly", "“Het is fris buiten.”"},
-    {"knus", "snug, cosy", "“Wat een knus huisje.”"},
-    {"kneuterig", "quaint, a bit twee", "“Wat een kneuterig dorpje.”"},
-    {"mopperen", "to grumble", "“Niet zo mopperen!”"},
-    {"dutje", "nap", "“Ik doe even een dutje.”"},
-    {"luilak", "lazybones", "“Opstaan, luilak!”"},
-    {"pannenkoek", "pancake", "“Een pannenkoek met stroop.”"},
-    {"poffertjes", "mini pancakes", "“Poffertjes met poedersuiker.”"},
-    {"stroopwafel", "syrup waffle", "“Een stroopwafel op je theeglas.”"},
-    {"drop", "liquorice", "“Zoute drop is niet voor iedereen.”"},
-    {"broodje", "bread roll", "“Een broodje kaas, graag.”"},
-    {"snert", "thick pea soup", "“Snert is lekker in de winter.”"},
-    {"oliebol", "Dutch doughnut", "“Oliebollen eten we met oud en nieuw.”"},
-    {"hartstikke", "really, totally", "“Hartstikke bedankt!”"},
-    {"inderdaad", "indeed", "“Ja, inderdaad.”"},
-    {"misschien", "maybe", "“Misschien kom ik later.”"},
-    {"gelukkig", "luckily; happy", "“Gelukkig is het droog.”"},
-    {"trouwens", "by the way", "“Trouwens, waar zijn mijn sleutels?”"},
-    {"ongeveer", "about, roughly", "“Het duurt ongeveer tien minuten.”"},
-    {"binnenkort", "soon", "“Tot binnenkort!”"},
-    {"voortaan", "from now on", "“Voortaan fiets ik naar mijn werk.”"},
-    {"gewoon", "just; normal", "“Doe maar gewoon.”"},
-    {"heerlijk", "lovely, delicious", "“Wat een heerlijk weer!”"},
-    {"ingewikkeld", "complicated", "“Het is best ingewikkeld.”"},
-    {"verrassing", "surprise", "“Wat een leuke verrassing!”"},
-    {"vakantie", "holiday", "“Wij gaan op vakantie.”"},
-};
-
-inline void draw_word(Display &it, const Assets &a, const esphome::ESPTime &now) {
-  const int x = col_x(8), width = span_w(4);
-  card(it, x, ROW4_Y, width, ROW4_H);
-  const int left = x + 37;
-  title(it, a, left, 1142, "WORD OF THE DAY");
-  const int count = sizeof(WORDS) / sizeof(WORDS[0]);
-  const int day = now.is_valid() ? (now.year - 2000) * 366 + now.day_of_year : 0;
-  const Word &w = WORDS[day % count];
-  it.print(left, 1238, a.word, BLACK, TextAlign::BASELINE_LEFT, w.word, WHITE);
-  it.print(left, 1278, a.unit, BLACK, TextAlign::BASELINE_LEFT, w.meaning, WHITE);
-  it.print(left, 1341, a.label, G44, TextAlign::BASELINE_LEFT, w.example, WHITE);
-}
-
 // ---------------------------------------------------------------------------
 // Entry point for the display lambda. Draws only the requested region so the
 // panel refreshes just that area.
@@ -1034,7 +930,7 @@ inline void draw(Display &it, const Assets &a, const esphome::ESPTime &now, floa
       draw_rain(it, a);
       return;
     case Region::TRANSIT:
-      it.filled_rectangle(col_x(8), ROW2_Y, span_w(4), ROW2_H, WHITE);
+      it.filled_rectangle(col_x(8), ROW2_Y, span_w(4), TRANSIT_H, WHITE);
       draw_transit(it, a, now);
       return;
     case Region::FULL:
@@ -1050,7 +946,6 @@ inline void draw(Display &it, const Assets &a, const esphome::ESPTime &now, floa
   draw_hours(it, a);
   draw_days(it, a);
   draw_rain(it, a);
-  draw_word(it, a, now);
 }
 
 }  // namespace dash
