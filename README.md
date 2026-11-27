@@ -1,6 +1,6 @@
 # reTerminal E1003 dashboard
 
-ESPHome firmware for the Seeed reTerminal E1003 (10.3" e-paper, 1872 × 1404, 16 greys). It shows the time and date, outside weather, the on-board SHT4x indoor temperature and humidity, wind and air, live departures from two public transport stops, the next 24 hours, the next 4 days and rain for the next 2 hours.
+ESPHome firmware for the Seeed reTerminal E1003 (10.3" e-paper, 1872 × 1404, 16 greys). It shows the time and date, outside weather and humidity, the on-board SHT4x indoor temperature and humidity, live departures from up to three public transport stops, the next 24 hours, the next 4 days and rain for the next 2 hours.
 
 The design handoff (screen, grid, type, colours, data mapping) is [design/dashboard-handoff.html](design/dashboard-handoff.html).
 
@@ -22,11 +22,11 @@ If Wi-Fi can't connect, the device opens a "reTerminal E1003 Setup" hotspot (pas
 
 ## Departures
 
-The card, two rows tall, lists the next eight departures from two stops, sorted by time: filled line badges are the first stop, outlined badges the second. Vehicles that end their trip at the stop are left out. When both stops are on one route, a trip that calls at both (the same tram, say) is listed once, at the stop it reaches first, going by its stop order.
+The card, three rows tall, lists the next eleven departures from up to three stops, sorted by time, with the stop's name under each destination. Line badges also mark the stop: white on black for the first, outlined for the second, light grey for the third. Vehicles that end their trip at the stop are left out. When stops are on one route, a trip that calls at several (the same tram, say) is listed once, at the stop it reaches first, going by its stop order.
 
-Each stop is one or more OVapi platform codes (`transit_stop_1`, `transit_stop_2` in `secrets.yaml`). A platform serves one direction, so pick the one you board from. To check a code, open `http://v0.ovapi.nl/tpc/<code>`: it shows the stop name and the lines and destinations leaving from it. GVB codes are `3000` followed by the 5-digit stop number; `http://v0.ovapi.nl/stopareacode` lists stop areas by name, though not every platform belongs to one.
+Each stop is one or more OVapi platform codes (`transit_stop_1` to `transit_stop_3` in `secrets.yaml`; leave a stop `""` if you need fewer). A platform serves one direction, so pick the one you board from. To check a code, open `http://v0.ovapi.nl/tpc/<code>`: it shows the stop name and the lines and destinations leaving from it. GVB codes are `3000` followed by the 5-digit stop number; `http://v0.ovapi.nl/stopareacode` lists stop areas by name, though not every platform belongs to one.
 
-The legend shows `transit_title` (the part both stop names share; may be empty) followed by `transit_label_1` and `transit_label_2`. Keep it short: the legend line is 507 px wide.
+The names under the destinations are `transit_name_1` to `transit_name_3`.
 
 ## Data sources
 

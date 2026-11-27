@@ -70,7 +70,10 @@
         </div>
 
         <section style="grid-column: span 4; min-width: 0; border: 5px solid #000000; border-radius: 32px; padding: 28px 36px 26px; display: flex; flex-direction: column; justify-content: space-between">
-          <h2 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap">Outside now</h2>
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 16px">
+            <h2 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap">Outside now</h2>
+            <span style="font-size: 26px; font-weight: 600; white-space: nowrap">Humidity 72%</span>
+          </div>
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px">
             <p style="margin: 0; font-family: 'Inter Tight', sans-serif; font-size: 180px; font-weight: 700; line-height: 0.85; letter-spacing: -0.04em; white-space: nowrap">1<span style="margin-left: 0.06em">°</span></p>
             <svg viewBox="0 0 48 48" width="168" height="168" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Partly cloudy, night" style="flex: none; margin-right: -15px"><use href="#i-partly-night"></use></svg>
@@ -99,73 +102,106 @@
           </div>
         </section>
 
-        <section style="grid-column: span 4; min-width: 0; border: 5px solid #000000; border-radius: 32px; padding: 20px 32px; display: flex; flex-direction: column; gap: 8px">
-          <h2 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase">Wind &amp; air</h2>
-          <div style="flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(2, max-content); justify-content: space-between; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 8px 24px">
-            <div style="display: flex; flex-direction: column; justify-content: center; gap: 2px">
-              <p style="margin: 0; font-size: 24px; font-weight: 500; color: #555555">Wind · east</p>
-              <p style="margin: 0; font-size: 46px; font-weight: 700; line-height: 1">3 <span style="font-size: 28px; font-weight: 600">Bft</span></p>
-            </div>
-            <div style="display: flex; flex-direction: column; justify-content: center; gap: 2px">
-              <p style="margin: 0; font-size: 24px; font-weight: 500; color: #555555">Gusts</p>
-              <p style="margin: 0; font-size: 46px; font-weight: 700; line-height: 1">25 <span style="font-size: 28px; font-weight: 600">km/h</span></p>
-            </div>
-            <div style="display: flex; flex-direction: column; justify-content: center; gap: 2px">
-              <p style="margin: 0; font-size: 24px; font-weight: 500; color: #555555">Humidity</p>
-              <p style="margin: 0; font-size: 46px; font-weight: 700; line-height: 1">72<span style="font-size: 28px; font-weight: 600">%</span></p>
-            </div>
-            <div style="display: flex; flex-direction: column; justify-content: center; gap: 2px">
-              <p style="margin: 0; font-size: 24px; font-weight: 500; color: #555555">Pressure</p>
-              <p style="margin: 0; font-size: 46px; font-weight: 700; line-height: 1">1020 <span style="font-size: 28px; font-weight: 600">hPa</span></p>
-            </div>
+        <section style="grid-column: span 4; min-width: 0; min-height: 0; border: 5px solid #000000; border-radius: 32px; padding: 20px 28px; display: flex; flex-direction: column; gap: 8px">
+          <h2 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase">Next 4 days</h2>
+          <div style="flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; font-variant-numeric: tabular-nums">
+            <div style="display: flex; align-items: center; gap: 16px; height: 38px"><p style="margin: 0; width: 64px; flex: none; font-size: 28px; font-weight: 700">Fri</p><svg viewBox="0 0 48 48" width="38" height="38" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><use href="#i-cloud"></use></svg><p style="margin: 0; flex: 1 1 0; min-width: 0; font-size: 26px; font-weight: 500; color: #444444; white-space: nowrap">Overcast</p><p style="margin: 0; width: 52px; flex: none; text-align: right; font-size: 30px; font-weight: 700">1°</p><p style="margin: 0; width: 56px; flex: none; text-align: right; font-size: 26px; font-weight: 500; color: #555555">−2°</p></div>
+            <div style="display: flex; align-items: center; gap: 16px; height: 38px"><p style="margin: 0; width: 64px; flex: none; font-size: 28px; font-weight: 700">Sat</p><svg viewBox="0 0 48 48" width="38" height="38" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><use href="#i-drizzle"></use></svg><p style="margin: 0; flex: 1 1 0; min-width: 0; font-size: 26px; font-weight: 500; color: #444444; white-space: nowrap">Drizzle</p><p style="margin: 0; width: 52px; flex: none; text-align: right; font-size: 30px; font-weight: 700">2°</p><p style="margin: 0; width: 56px; flex: none; text-align: right; font-size: 26px; font-weight: 500; color: #555555">−3°</p></div>
+            <div style="display: flex; align-items: center; gap: 16px; height: 38px"><p style="margin: 0; width: 64px; flex: none; font-size: 28px; font-weight: 700">Sun</p><svg viewBox="0 0 48 48" width="38" height="38" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><use href="#i-rain"></use></svg><p style="margin: 0; flex: 1 1 0; min-width: 0; font-size: 26px; font-weight: 500; color: #444444; white-space: nowrap">Showers</p><p style="margin: 0; width: 52px; flex: none; text-align: right; font-size: 30px; font-weight: 700">2°</p><p style="margin: 0; width: 56px; flex: none; text-align: right; font-size: 26px; font-weight: 500; color: #555555">1°</p></div>
+            <div style="display: flex; align-items: center; gap: 16px; height: 38px"><p style="margin: 0; width: 64px; flex: none; font-size: 28px; font-weight: 700">Mon</p><svg viewBox="0 0 48 48" width="38" height="38" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><use href="#i-fog"></use></svg><p style="margin: 0; flex: 1 1 0; min-width: 0; font-size: 26px; font-weight: 500; color: #444444; white-space: nowrap">Fog</p><p style="margin: 0; width: 52px; flex: none; text-align: right; font-size: 30px; font-weight: 700">3°</p><p style="margin: 0; width: 56px; flex: none; text-align: right; font-size: 26px; font-weight: 500; color: #555555">0°</p></div>
           </div>
         </section>
 
-        <section style="grid-column: span 4; grid-row: span 2; min-width: 0; border: 5px solid #000000; border-radius: 32px; padding: 20px 32px; display: flex; flex-direction: column; justify-content: space-between">
-          <h2 style="margin: 0; display: flex; align-items: center; gap: 28px; font-size: 22px; font-weight: 700; line-height: 1; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap">
-            <span style="display: flex; align-items: center; gap: 10px"><span style="flex: none; width: 20px; height: 20px; border-radius: 5px; background: #000000"></span>Leidseplein</span>
-            <span style="display: flex; align-items: center; gap: 10px"><span style="flex: none; width: 20px; height: 20px; box-sizing: border-box; border: 3px solid #000000; border-radius: 5px"></span>Marnixplein</span>
-          </h2>
-          <div style="display: flex; flex-direction: column; gap: 16px">
-            <div style="display: flex; align-items: center; gap: 18px; height: 44px">
+        <section style="grid-column: span 4; grid-row: span 3; min-width: 0; border: 5px solid #000000; border-radius: 32px; padding: 20px 32px; display: flex; flex-direction: column; justify-content: space-between">
+          <h2 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase">Departures</h2>
+          <div style="display: flex; flex-direction: column; gap: 14px">
+            <div style="display: flex; align-items: center; gap: 18px; height: 58px">
               <span style="flex: none; min-width: 60px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 11px; background: #000000; color: #ffffff; font-size: 28px; font-weight: 700; display: flex; align-items: center; justify-content: center">1</span>
-              <p style="margin: 0; flex: 1 1 0; min-width: 0; font-size: 30px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Osdorp De Aker</p>
+              <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <p style="margin: 0; font-size: 28px; font-weight: 600; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Osdorp De Aker</p>
+                <p style="margin: 0; font-size: 20px; font-weight: 500; line-height: 1.2; color: #555555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Leidseplein</p>
+              </div>
               <p style="margin: 0; flex: none; font-size: 36px; font-weight: 700; white-space: nowrap">3<span style="font-size: 22px; font-weight: 600"> min</span></p>
             </div>
-            <div style="display: flex; align-items: center; gap: 18px; height: 44px">
-              <span style="flex: none; min-width: 60px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 11px; border: 3px solid #000000; background: #ffffff; color: #000000; font-size: 28px; font-weight: 700; display: flex; align-items: center; justify-content: center">21</span>
-              <p style="margin: 0; flex: 1 1 0; min-width: 0; font-size: 30px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Geuzenveld</p>
+            <div style="display: flex; align-items: center; gap: 18px; height: 58px">
+              <span style="flex: none; min-width: 60px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 11px; background: #bbbbbb; color: #000000; font-size: 28px; font-weight: 700; display: flex; align-items: center; justify-content: center">7</span>
+              <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <p style="margin: 0; font-size: 28px; font-weight: 600; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Azartplein</p>
+                <p style="margin: 0; font-size: 20px; font-weight: 500; line-height: 1.2; color: #555555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Elandsgracht</p>
+              </div>
               <p style="margin: 0; flex: none; font-size: 36px; font-weight: 700; white-space: nowrap">4<span style="font-size: 22px; font-weight: 600"> min</span></p>
             </div>
-            <div style="display: flex; align-items: center; gap: 18px; height: 44px">
+            <div style="display: flex; align-items: center; gap: 18px; height: 58px">
+              <span style="flex: none; min-width: 60px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 11px; border: 3px solid #000000; background: #ffffff; color: #000000; font-size: 28px; font-weight: 700; display: flex; align-items: center; justify-content: center">21</span>
+              <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <p style="margin: 0; font-size: 28px; font-weight: 600; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Geuzenveld</p>
+                <p style="margin: 0; font-size: 20px; font-weight: 500; line-height: 1.2; color: #555555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Marnixplein</p>
+              </div>
+              <p style="margin: 0; flex: none; font-size: 36px; font-weight: 700; white-space: nowrap">4<span style="font-size: 22px; font-weight: 600"> min</span></p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 18px; height: 58px">
               <span style="flex: none; min-width: 60px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 11px; background: #000000; color: #ffffff; font-size: 28px; font-weight: 700; display: flex; align-items: center; justify-content: center">2</span>
-              <p style="margin: 0; flex: 1 1 0; min-width: 0; font-size: 30px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Nieuw Sloten</p>
+              <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <p style="margin: 0; font-size: 28px; font-weight: 600; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Nieuw Sloten</p>
+                <p style="margin: 0; font-size: 20px; font-weight: 500; line-height: 1.2; color: #555555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Leidseplein</p>
+              </div>
               <p style="margin: 0; flex: none; font-size: 36px; font-weight: 700; white-space: nowrap">6<span style="font-size: 22px; font-weight: 600"> min</span></p>
             </div>
-            <div style="display: flex; align-items: center; gap: 18px; height: 44px">
+            <div style="display: flex; align-items: center; gap: 18px; height: 58px">
               <span style="flex: none; min-width: 60px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 11px; border: 3px solid #000000; background: #ffffff; color: #000000; font-size: 28px; font-weight: 700; display: flex; align-items: center; justify-content: center">18</span>
-              <p style="margin: 0; flex: 1 1 0; min-width: 0; font-size: 30px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Slotervaart</p>
+              <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <p style="margin: 0; font-size: 28px; font-weight: 600; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Slotervaart</p>
+                <p style="margin: 0; font-size: 20px; font-weight: 500; line-height: 1.2; color: #555555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Marnixplein</p>
+              </div>
               <p style="margin: 0; flex: none; font-size: 36px; font-weight: 700; white-space: nowrap">9<span style="font-size: 22px; font-weight: 600"> min</span></p>
             </div>
-            <div style="display: flex; align-items: center; gap: 18px; height: 44px">
-              <span style="flex: none; min-width: 60px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 11px; background: #000000; color: #ffffff; font-size: 28px; font-weight: 700; display: flex; align-items: center; justify-content: center">5</span>
-              <p style="margin: 0; flex: 1 1 0; min-width: 0; font-size: 30px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Amstelveen Binnenhof</p>
-              <p style="margin: 0; flex: none; font-size: 36px; font-weight: 700; white-space: nowrap">11<span style="font-size: 22px; font-weight: 600"> min</span></p>
+            <div style="display: flex; align-items: center; gap: 18px; height: 58px">
+              <span style="flex: none; min-width: 60px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 11px; background: #bbbbbb; color: #000000; font-size: 28px; font-weight: 700; display: flex; align-items: center; justify-content: center">7</span>
+              <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <p style="margin: 0; font-size: 28px; font-weight: 600; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Azartplein</p>
+                <p style="margin: 0; font-size: 20px; font-weight: 500; line-height: 1.2; color: #555555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Elandsgracht</p>
+              </div>
+              <p style="margin: 0; flex: none; font-size: 36px; font-weight: 700; white-space: nowrap">12<span style="font-size: 22px; font-weight: 600"> min</span></p>
             </div>
-            <div style="display: flex; align-items: center; gap: 18px; height: 44px">
+            <div style="display: flex; align-items: center; gap: 18px; height: 58px">
+              <span style="flex: none; min-width: 60px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 11px; background: #000000; color: #ffffff; font-size: 28px; font-weight: 700; display: flex; align-items: center; justify-content: center">5</span>
+              <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <p style="margin: 0; font-size: 28px; font-weight: 600; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Amstelveen Binnenhof</p>
+                <p style="margin: 0; font-size: 20px; font-weight: 500; line-height: 1.2; color: #555555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Leidseplein</p>
+              </div>
+              <p style="margin: 0; flex: none; font-size: 36px; font-weight: 700; white-space: nowrap">13<span style="font-size: 22px; font-weight: 600"> min</span></p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 18px; height: 58px">
               <span style="flex: none; min-width: 60px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 11px; background: #000000; color: #ffffff; font-size: 28px; font-weight: 700; display: flex; align-items: center; justify-content: center">1</span>
-              <p style="margin: 0; flex: 1 1 0; min-width: 0; font-size: 30px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Osdorp De Aker</p>
+              <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <p style="margin: 0; font-size: 28px; font-weight: 600; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Osdorp De Aker</p>
+                <p style="margin: 0; font-size: 20px; font-weight: 500; line-height: 1.2; color: #555555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Leidseplein</p>
+              </div>
               <p style="margin: 0; flex: none; font-size: 36px; font-weight: 700; white-space: nowrap">14<span style="font-size: 22px; font-weight: 600"> min</span></p>
             </div>
-            <div style="display: flex; align-items: center; gap: 18px; height: 44px">
-              <span style="flex: none; min-width: 60px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 11px; background: #000000; color: #ffffff; font-size: 28px; font-weight: 700; display: flex; align-items: center; justify-content: center">2</span>
-              <p style="margin: 0; flex: 1 1 0; min-width: 0; font-size: 30px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Nieuw Sloten</p>
-              <p style="margin: 0; flex: none; font-size: 36px; font-weight: 700; white-space: nowrap">18<span style="font-size: 22px; font-weight: 600"> min</span></p>
-            </div>
-            <div style="display: flex; align-items: center; gap: 18px; height: 44px">
+            <div style="display: flex; align-items: center; gap: 18px; height: 58px">
               <span style="flex: none; min-width: 60px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 11px; border: 3px solid #000000; background: #ffffff; color: #000000; font-size: 28px; font-weight: 700; display: flex; align-items: center; justify-content: center">21</span>
-              <p style="margin: 0; flex: 1 1 0; min-width: 0; font-size: 30px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Geuzenveld</p>
+              <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <p style="margin: 0; font-size: 28px; font-weight: 600; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Geuzenveld</p>
+                <p style="margin: 0; font-size: 20px; font-weight: 500; line-height: 1.2; color: #555555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Marnixplein</p>
+              </div>
               <p style="margin: 0; flex: none; font-size: 36px; font-weight: 700; white-space: nowrap">19<span style="font-size: 22px; font-weight: 600"> min</span></p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 18px; height: 58px">
+              <span style="flex: none; min-width: 60px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 11px; background: #bbbbbb; color: #000000; font-size: 28px; font-weight: 700; display: flex; align-items: center; justify-content: center">7</span>
+              <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <p style="margin: 0; font-size: 28px; font-weight: 600; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Azartplein</p>
+                <p style="margin: 0; font-size: 20px; font-weight: 500; line-height: 1.2; color: #555555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Elandsgracht</p>
+              </div>
+              <p style="margin: 0; flex: none; font-size: 36px; font-weight: 700; white-space: nowrap">20<span style="font-size: 22px; font-weight: 600"> min</span></p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 18px; height: 58px">
+              <span style="flex: none; min-width: 60px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 11px; background: #000000; color: #ffffff; font-size: 28px; font-weight: 700; display: flex; align-items: center; justify-content: center">2</span>
+              <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <p style="margin: 0; font-size: 28px; font-weight: 600; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Nieuw Sloten</p>
+                <p style="margin: 0; font-size: 20px; font-weight: 500; line-height: 1.2; color: #555555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Leidseplein</p>
+              </div>
+              <p style="margin: 0; flex: none; font-size: 36px; font-weight: 700; white-space: nowrap">21<span style="font-size: 22px; font-weight: 600"> min</span></p>
             </div>
           </div>
         </section>
@@ -202,16 +238,6 @@
             <text x="1120" y="172" font-size="26" font-weight="500" fill="#444444" text-anchor="end">18:35</text>
           </svg>
         </section>
-
-        <section style="grid-column: span 4; min-width: 0; min-height: 0; border: 5px solid #000000; border-radius: 32px; padding: 18px 28px; display: flex; flex-direction: column; gap: 8px">
-          <h2 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase">Next 4 days</h2>
-          <div style="flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; font-variant-numeric: tabular-nums">
-            <div style="display: flex; align-items: center; gap: 16px; height: 38px"><p style="margin: 0; width: 64px; flex: none; font-size: 28px; font-weight: 700">Fri</p><svg viewBox="0 0 48 48" width="38" height="38" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><use href="#i-cloud"></use></svg><p style="margin: 0; flex: 1 1 0; min-width: 0; font-size: 26px; font-weight: 500; color: #444444; white-space: nowrap">Overcast</p><p style="margin: 0; width: 52px; flex: none; text-align: right; font-size: 30px; font-weight: 700">1°</p><p style="margin: 0; width: 56px; flex: none; text-align: right; font-size: 26px; font-weight: 500; color: #555555">−2°</p></div>
-            <div style="display: flex; align-items: center; gap: 16px; height: 38px"><p style="margin: 0; width: 64px; flex: none; font-size: 28px; font-weight: 700">Sat</p><svg viewBox="0 0 48 48" width="38" height="38" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><use href="#i-drizzle"></use></svg><p style="margin: 0; flex: 1 1 0; min-width: 0; font-size: 26px; font-weight: 500; color: #444444; white-space: nowrap">Drizzle</p><p style="margin: 0; width: 52px; flex: none; text-align: right; font-size: 30px; font-weight: 700">2°</p><p style="margin: 0; width: 56px; flex: none; text-align: right; font-size: 26px; font-weight: 500; color: #555555">−3°</p></div>
-            <div style="display: flex; align-items: center; gap: 16px; height: 38px"><p style="margin: 0; width: 64px; flex: none; font-size: 28px; font-weight: 700">Sun</p><svg viewBox="0 0 48 48" width="38" height="38" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><use href="#i-rain"></use></svg><p style="margin: 0; flex: 1 1 0; min-width: 0; font-size: 26px; font-weight: 500; color: #444444; white-space: nowrap">Showers</p><p style="margin: 0; width: 52px; flex: none; text-align: right; font-size: 30px; font-weight: 700">2°</p><p style="margin: 0; width: 56px; flex: none; text-align: right; font-size: 26px; font-weight: 500; color: #555555">1°</p></div>
-            <div style="display: flex; align-items: center; gap: 16px; height: 38px"><p style="margin: 0; width: 64px; flex: none; font-size: 28px; font-weight: 700">Mon</p><svg viewBox="0 0 48 48" width="38" height="38" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><use href="#i-fog"></use></svg><p style="margin: 0; flex: 1 1 0; min-width: 0; font-size: 26px; font-weight: 500; color: #444444; white-space: nowrap">Fog</p><p style="margin: 0; width: 52px; flex: none; text-align: right; font-size: 30px; font-weight: 700">3°</p><p style="margin: 0; width: 56px; flex: none; text-align: right; font-size: 26px; font-weight: 500; color: #555555">0°</p></div>
-          </div>
-        </section>
       </main>
       <div class="grid-overlay" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
     </div>
@@ -221,7 +247,7 @@
   <ul>
     <li>Panel: 10.3" e-paper, 1872 × 1404 px landscape (about 227 ppi), 16 grey levels.</li>
     <li>Grid: 12 columns, 32 px outer margin and 32 px gutters; one column is 121.33 px.</li>
-    <li>Rows: 424, 256, 284 and 280 px with 32 px between them (tops at y 32, 488, 776, 1092). Departures spans rows 2 and 3.</li>
+    <li>Rows: 424, 256, 284 and 280 px with 32 px between them (tops at y 32, 488, 776, 1092). Departures spans rows 2 to 4.</li>
     <li>Cards: 5 px black border, 32 px corner radius, white inside.</li>
   </ul>
 
@@ -232,21 +258,20 @@
         <tr><td>Date and clock</td><td>1–8</td><td>32, 32, 1195 × 424</td><td>none</td></tr>
         <tr><td>Outside now</td><td>9–12</td><td>1259, 32, 581 × 424</td><td>36 sides, 28 top, 26 bottom</td></tr>
         <tr><td>Inside</td><td>1–4</td><td>32, 488, 581 × 256</td><td>32 sides, 20 top and bottom</td></tr>
-        <tr><td>Wind &amp; air</td><td>5–8</td><td>645, 488, 581 × 256</td><td>32 sides, 20 top and bottom</td></tr>
-        <tr><td>Departures</td><td>9–12, rows 2–3</td><td>1259, 488, 581 × 572</td><td>32 sides, 20 top and bottom</td></tr>
+        <tr><td>Next 4 days</td><td>5–8</td><td>645, 488, 581 × 256</td><td>28 sides, 20 top and bottom</td></tr>
+        <tr><td>Departures</td><td>9–12, rows 2–4</td><td>1259, 488, 581 × 884</td><td>32 sides, 20 top and bottom</td></tr>
         <tr><td>Next 24 hours</td><td>1–8</td><td>32, 776, 1195 × 284</td><td>28 sides, 18 top and bottom</td></tr>
         <tr><td>Rain next 2 hours</td><td>1–8</td><td>32, 1092, 1195 × 280</td><td>32 sides, 18 top, 20 bottom</td></tr>
-        <tr><td>Next 4 days</td><td>9–12</td><td>1259, 1092, 581 × 280</td><td>28 sides, 18 top and bottom</td></tr>
       </tbody>
     </table>
   </div>
 
   <h2>Alignment rules</h2>
   <ul>
-    <li>Two-column blocks (Inside, Wind &amp; air) put the second column against the right text edge; each column is left-aligned inside.</li>
+    <li>Inside puts its second column against the right text edge; each column is left-aligned inside. Outside now puts the humidity on its title row, against the right text edge.</li>
     <li>The Outside now icon is trimmed to its ink and right-aligned to the text edge, centred on the temperature row.</li>
     <li>Next 24 hours spreads its 8 items edge to edge: the first starts at the title's left edge, the last ends at the right text edge.</li>
-    <li>Departures: the legend is an optional shared title (the part both stop names have in common) followed by a filled and an outlined swatch with each stop's label. The eight rows (44 px high, 16 px apart, ending at the bottom text edge) are sorted by time, and a trip that calls at both stops is listed once, at the stop it reaches first; all badges take the width of the widest line number (at least 60 px) so destinations line up, and a long destination ends in an ellipsis before the minutes. 0 minutes reads "now".</li>
+    <li>Departures: eleven rows (58 px high, 14 px apart, ending at the bottom text edge) sorted by time, each naming its stop in grey under the destination, with a badge style per stop (filled, outlined, light grey); there is no legend. A trip that calls at more than one of the stops is listed once, at the stop it reaches first. All badges take the width of the widest line number (at least 60 px) so destinations line up; long destinations and stop names end in an ellipsis before the minutes. 0 minutes reads "now".</li>
     <li>Rain chart: the first time label sits flush left and the last flush right; the others are centred under their bar.</li>
     <li>The clock uses tabular figures: each digit is centred in a fixed-width cell so the time doesn't shift as it changes.</li>
   </ul>
@@ -260,19 +285,18 @@
         <tr><td>Outside temperature</td><td>Inter Tight</td><td>180 / 700</td><td>Black, −0.04 em between digits; the degree sign gets 0.06 em more space</td></tr>
         <tr><td>Inside values</td><td>Inter Tight</td><td>96 / 700</td><td>Black, tabular, −0.03 em; the degree sign gets 0.05 em more space</td></tr>
         <tr><td>Date</td><td>Inter</td><td>58 / 700</td><td>Black</td></tr>
-        <tr><td>Wind values / units</td><td>Inter</td><td>46 / 700, units 28 / 600</td><td>Black</td></tr>
         <tr><td>Hourly temperature</td><td>Inter</td><td>44 / 700</td><td>Black</td></tr>
         <tr><td>Condition</td><td>Inter</td><td>36 / 700</td><td>Black</td></tr>
         <tr><td>Departure minutes</td><td>Inter</td><td>36 / 700, unit 22 / 600</td><td>Black, right-aligned</td></tr>
         <tr><td>Daily high / low</td><td>Inter</td><td>30 / 700, low 26 / 500</td><td>Black, low #555555</td></tr>
         <tr><td>Card titles, day names</td><td>Inter</td><td>28 / 700</td><td>Titles in capitals, +0.12 em tracking</td></tr>
         <tr><td>Hourly time</td><td>Inter</td><td>28 / 600</td><td>#444444</td></tr>
-        <tr><td>Destinations</td><td>Inter</td><td>30 / 600</td><td>Black</td></tr>
-        <tr><td>Line badges</td><td>Inter</td><td>28 / 700</td><td>44 px high, 11 px radius: white on black for the first stop, black with a 3 px outline for the second</td></tr>
-        <tr><td>Details, conditions, chart times</td><td>Inter</td><td>26 / 500</td><td>#444444; sunrise and sunset 26 / 600 black; first chart time 26 / 700 black</td></tr>
+        <tr><td>Destinations</td><td>Inter</td><td>28 / 600</td><td>Black</td></tr>
+        <tr><td>Line badges</td><td>Inter</td><td>28 / 700</td><td>44 px high, 11 px radius: white on black for the first stop, black with a 3 px outline for the second, black on light grey for the third</td></tr>
+        <tr><td>Details, conditions, chart times</td><td>Inter</td><td>26 / 500</td><td>#444444; sunrise, sunset and outside humidity 26 / 600 black; first chart time 26 / 700 black</td></tr>
         <tr><td>Labels</td><td>Inter</td><td>24 / 500</td><td>#555555</td></tr>
         <tr><td>Chart guide labels</td><td>Inter</td><td>22 / 600</td><td>#555555</td></tr>
-        <tr><td>Departure legend</td><td>Inter</td><td>22 / 700</td><td>Capitals, +0.1 em tracking, 20 px swatches</td></tr>
+        <tr><td>Departure stop names</td><td>Inter</td><td>20 / 500</td><td>#555555, under the destination</td></tr>
       </tbody>
     </table>
   </div>
@@ -283,10 +307,11 @@
     <table>
       <thead><tr><th>Colour</th><th>Use</th></tr></thead>
       <tbody>
-        <tr><td><span class="swatch" style="background: #000000"></span><code>#000000</code></td><td>Text, borders, icons, bars, line badges</td></tr>
+        <tr><td><span class="swatch" style="background: #000000"></span><code>#000000</code></td><td>Text, borders, icons, bars, line badges of the first two stops</td></tr>
         <tr><td><span class="swatch" style="background: #444444"></span><code>#444444</code></td><td>Details, conditions, hourly times, chart times</td></tr>
-        <tr><td><span class="swatch" style="background: #555555"></span><code>#555555</code></td><td>Labels, daily low, chart guide labels</td></tr>
+        <tr><td><span class="swatch" style="background: #555555"></span><code>#555555</code></td><td>Labels, daily low, chart guide labels, departure stop names</td></tr>
         <tr><td><span class="swatch" style="background: #999999"></span><code>#999999</code></td><td>Dashed rain guides</td></tr>
+        <tr><td><span class="swatch" style="background: #bbbbbb"></span><code>#BBBBBB</code></td><td>Line badges for the third departure stop</td></tr>
         <tr><td><span class="swatch" style="background: #ffffff"></span><code>#FFFFFF</code></td><td>Paper</td></tr>
       </tbody>
     </table>
@@ -301,13 +326,12 @@
       <thead><tr><th>Element</th><th>Source</th></tr></thead>
       <tbody>
         <tr><td>Date and clock</td><td>SNTP, Europe/Amsterdam; the PCF8563 clock chip keeps time across restarts</td></tr>
-        <tr><td>Outside now: temperature, condition and icon, feels like</td><td>Open-Meteo <code>current</code>: <code>temperature_2m</code>, <code>weather_code</code> with <code>is_day</code>, <code>apparent_temperature</code></td></tr>
+        <tr><td>Outside now: temperature, condition and icon, feels like, humidity</td><td>Open-Meteo <code>current</code>: <code>temperature_2m</code>, <code>weather_code</code> with <code>is_day</code>, <code>apparent_temperature</code>, <code>relative_humidity_2m</code></td></tr>
         <tr><td>High, low, sunrise, sunset</td><td>Open-Meteo <code>daily</code>, today</td></tr>
-        <tr><td>Wind &amp; air</td><td>Open-Meteo <code>current</code>: <code>wind_speed_10m</code> as Beaufort, <code>wind_direction_10m</code> as a compass word, <code>wind_gusts_10m</code>, <code>relative_humidity_2m</code>, <code>pressure_msl</code></td></tr>
         <tr><td>Next 24 hours</td><td>Open-Meteo <code>hourly</code>: every 3 hours from the next full hour, 8 items</td></tr>
         <tr><td>Next 4 days</td><td>Open-Meteo <code>daily</code>, the 4 days after today</td></tr>
         <tr><td>Inside</td><td>On-board SHT4x sensor</td></tr>
-        <tr><td>Departures</td><td>OVapi <code>/tpc/&lt;codes&gt;</code> for one platform (direction) per stop, every 2 minutes: <code>LinePublicNumber</code>, <code>DestinationName50</code>, <code>ExpectedDepartureTime</code> (live). Trips that end at the stop and passed or cancelled ones are skipped; a trip calling at both stops shows only at the first, by <code>UserStopOrderNumber</code>. The next 8 count down every minute</td></tr>
+        <tr><td>Departures</td><td>OVapi <code>/tpc/&lt;codes&gt;</code> for one platform (direction) per stop, up to three stops, every 2 minutes: <code>LinePublicNumber</code>, <code>DestinationName50</code>, <code>ExpectedDepartureTime</code> (live). Trips that end at the stop and passed or cancelled ones are skipped; a trip calling at several of the stops shows only at the first, by <code>UserStopOrderNumber</code>. The next 11 count down every minute; stop names come from the configuration</td></tr>
         <tr><td>Rain next 2 hours</td><td>Buienradar <code>raintext</code> in 5-minute steps, mm/h = 10^((value − 109) / 32). Bars reach full height at 3 mm/h; guides at 1 mm/h (moderate) and 2.5 mm/h (heavy). A dry forecast shows "No rain expected".</td></tr>
       </tbody>
     </table>

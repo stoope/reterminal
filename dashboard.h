@@ -49,9 +49,9 @@ inline int col_x(int column) { return PAD + static_cast<int>(lroundf(column * (C
 inline int span_w(int columns) { return static_cast<int>(lroundf(columns * COLUMN + (columns - 1) * GUTTER)); }
 
 constexpr int ROW1_Y = 32, ROW1_H = 424;   // date, clock, outside now
-constexpr int ROW2_Y = 488, ROW2_H = 256;  // inside, wind & air, departures (rows 2 and 3)
+constexpr int ROW2_Y = 488, ROW2_H = 256;  // inside, next 4 days, departures (rows 2 to 4)
 constexpr int ROW3_Y = 776, ROW3_H = 284;  // next 24 hours
-constexpr int ROW4_Y = 1092, ROW4_H = 280; // rain next 2 hours, next 4 days
+constexpr int ROW4_Y = 1092, ROW4_H = 280; // rain next 2 hours
 
 // ---------------------------------------------------------------------------
 // State filled by the HTTP responses.
@@ -84,8 +84,8 @@ struct Day {
 
 struct Weather {
   bool valid{false};
-  float temp{NAN}, feels{NAN}, wind_kmh{NAN}, gust_kmh{NAN}, pressure{NAN};
-  int humidity{0}, wind_dir{0}, code{3};
+  float temp{NAN}, feels{NAN};
+  int humidity{0}, code{3};
   bool is_day{true};
   float today_max{NAN}, today_min{NAN};
   char sunrise[6]{}, sunset[6]{};
@@ -133,14 +133,13 @@ inline State state;
 
 struct Assets {
   esphome::font::Font *clock;  // glyph metrics are needed to place the colon
-  BaseFont *date, *temp_big, *title, *cond, *body, *sun, *inside, *label, *value, *unit, *hour, *hour_temp,
-      *day_hi, *small, *rain_bold, *legend, *minutes, *minutes_unit, *dest;
+  BaseFont *date, *temp_big, *title, *cond, *body, *sun, *inside, *label, *hour, *hour_temp,
+      *day_hi, *small, *rain_bold, *stop, *minutes, *minutes_unit, *dest;
   BaseImage *icon_now[ICON_COUNT];   // outside now: 168 px icons trimmed to their ink
   BaseImage *icon_hour[ICON_COUNT];  // 80 px, next 24 hours
   BaseImage *icon_day[ICON_COUNT];   // 38 px, next 4 days
   BaseImage *sunrise, *sunset;
-  const char *transit_title;      // shared part of both stop names, may be empty
-  const char *transit_labels[2];  // legend label per stop
+  const char *transit_names[3];  // per stop, shown under each destination
 };
 
 // ---------------------------------------------------------------------------
@@ -220,21 +219,6 @@ inline const char *condition_text(int code) {
   }
 }
 
-inline int beaufort(float kmh) {
-  static const float LIMITS[] = {1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118};
-  int force = 0;
-  while (force < 12 && kmh >= LIMITS[force])
-    force++;
-  return force;
-}
-
-inline const char *compass(int degrees) {
-  static const char *const NAMES[] = {"north", "north-east", "east", "south-east",
-                                      "south", "south-west", "west", "north-west"};
-  int index = static_cast<int>(lroundf(((degrees % 360) + 360) % 360 / 45.0f)) % 8;
-  return NAMES[index];
-}
-
 // Day of week for a Gregorian date, 0 = Sunday.
 inline int weekday(int y, int m, int d) {
   static const int T[] = {0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4};
@@ -280,10 +264,6 @@ inline bool parse_open_meteo(const std::string &body) {
     w.humidity = cur["relative_humidity_2m"] | 0;
     w.code = cur["weather_code"] | 3;
     w.is_day = (cur["is_day"] | 1) == 1;
-    w.pressure = cur["pressure_msl"] | NAN;
-    w.wind_kmh = cur["wind_speed_10m"] | NAN;
-    w.wind_dir = cur["wind_direction_10m"] | 0;
-    w.gust_kmh = cur["wind_gusts_10m"] | NAN;
 
     JsonObject hourly = root["hourly"];
     JsonArray h_time = hourly["time"];
@@ -325,12 +305,12 @@ inline bool parse_open_meteo(const std::string &body) {
   });
 }
 
-// OVapi /tpc/<codes>: one object per platform code with its "Passes". Codes
-// listed in first_stop belong to the first stop; the rest to the second. A trip
-// that calls at both stops (same pass key) is listed only at the stop it
-// reaches first, going by its stop order on that trip.
-inline bool parse_ovapi(const std::string &body, const char *first_stop) {
-  return esphome::json::parse_json(body, [first_stop](JsonObject root) -> bool {
+// OVapi /tpc/<codes>: one object per platform code with its "Passes".
+// stops[i] holds the platform codes of stop i (comma-separated, or empty). A
+// trip that calls at several of the stops (same pass key) is listed only at
+// the stop it reaches first, going by its stop order on that trip.
+inline bool parse_ovapi(const std::string &body, const char *const *stops, int stop_count) {
+  return esphome::json::parse_json(body, [stops, stop_count](JsonObject root) -> bool {
     struct Pass {
       std::string trip;
       int order;
@@ -341,7 +321,13 @@ inline bool parse_ovapi(const std::string &body, const char *first_stop) {
     int platforms = 0;
     for (JsonPair platform : root) {
       platforms++;
-      const uint8_t stop = strstr(first_stop, platform.key().c_str()) != nullptr ? 0 : 1;
+      int stop = -1;
+      for (int i = 0; i < stop_count && stop < 0; i++) {
+        if (stops[i] != nullptr && stops[i][0] != '\0' && strstr(stops[i], platform.key().c_str()) != nullptr)
+          stop = i;
+      }
+      if (stop < 0)
+        continue;
       JsonObject platform_passes = platform.value()["Passes"];
       for (JsonPair pass : platform_passes) {
         JsonObject p = pass.value();
@@ -549,16 +535,6 @@ inline void dashed_hline(Display &it, int x0, int x1, int y, Color color) {
     it.filled_rectangle(x, y - 1, std::min(8, x1 - x), 2, color);
 }
 
-// ASCII upper case (legend labels are capitals, like the card titles).
-inline std::string upper(const char *text) {
-  std::string s = text;
-  for (char &c : s) {
-    if (c >= 'a' && c <= 'z')
-      c = static_cast<char>(c - 'a' + 'A');
-  }
-  return s;
-}
-
 // Text cut to max_w with a trailing ellipsis, the way CSS text-overflow does.
 inline std::string fit_text(Display &it, BaseFont *font, const char *text, int max_w) {
   if (text_width(it, font, text) <= max_w)
@@ -648,6 +624,11 @@ inline void draw_outside(Display &it, const Assets &a) {
   card(it, x, ROW1_Y, width, ROW1_H);
   const int left = x + 41, right = x + width - 41;
   title(it, a, left, 92, "OUTSIDE NOW");
+  if (w.valid) {
+    char humidity[20];
+    snprintf(humidity, sizeof(humidity), "Humidity %d%%", w.humidity);
+    it.print(right, 92, a.sun, BLACK, TextAlign::BASELINE_RIGHT, humidity, WHITE);
+  }
 
   // -0.04 em tracking; the degree sign gets 0.06 em more (-7.2 + 10.8 px).
   print_temperature(it, left, 256, a.temp_big, temp_text(w.temp), -7.2f, 4);
@@ -697,47 +678,6 @@ inline void draw_inside(Display &it, const Assets &a, float temp, float humidity
   it.print(hx, 713, a.label, G55, TextAlign::BASELINE_LEFT, "Humidity", WHITE);
 }
 
-inline void wind_cell(Display &it, const Assets &a, int x, int top, const char *label, const char *value,
-                      const char *unit) {
-  it.print(x, top + 24, a.label, G55, TextAlign::BASELINE_LEFT, label, WHITE);
-  it.print(x, top + 71, a.value, BLACK, TextAlign::BASELINE_LEFT, value, WHITE);
-  int vw = text_width(it, a.value, value);
-  it.print(x + vw, top + 71, a.unit, BLACK, TextAlign::BASELINE_LEFT, unit, WHITE);
-}
-
-inline int wind_cell_width(Display &it, const Assets &a, const char *label, const char *value, const char *unit) {
-  return std::max(text_width(it, a.label, label), text_width(it, a.value, value) + text_width(it, a.unit, unit));
-}
-
-inline void draw_wind(Display &it, const Assets &a) {
-  const Weather &w = state.weather;
-  const int x = col_x(4), width = span_w(4);
-  card(it, x, ROW2_Y, width, ROW2_H);
-  const int left = x + 37, right = x + width - 37;
-  title(it, a, left, 540, "WIND & AIR");
-
-  char label[32], bft[8], gust[8], hum[8], pres[8];
-  snprintf(label, sizeof(label), "Wind · %s", w.valid ? compass(w.wind_dir) : "—");
-  if (w.valid) {
-    snprintf(bft, sizeof(bft), "%d", beaufort(w.wind_kmh));
-    snprintf(gust, sizeof(gust), "%d", static_cast<int>(lroundf(w.gust_kmh)));
-    snprintf(hum, sizeof(hum), "%d", w.humidity);
-    snprintf(pres, sizeof(pres), "%d", static_cast<int>(lroundf(w.pressure)));
-  } else {
-    strcpy(bft, "—");
-    strcpy(gust, "—");
-    strcpy(hum, "—");
-    strcpy(pres, "—");
-  }
-  // Second column ends at the card's right text edge.
-  const int second = right - std::max(wind_cell_width(it, a, "Gusts", gust, " km/h"),
-                                      wind_cell_width(it, a, "Pressure", pres, " hPa"));
-  wind_cell(it, a, left, 555, label, bft, " Bft");
-  wind_cell(it, a, second, 555, "Gusts", gust, " km/h");
-  wind_cell(it, a, left, 641, "Humidity", hum, "%");
-  wind_cell(it, a, second, 641, "Pressure", pres, " hPa");
-}
-
 // Departures card ("C · One list, by time"): both stops in one list sorted by
 // departure. Filled badges are the first stop, outlined badges the second.
 struct Upcoming {
@@ -759,9 +699,9 @@ inline int upcoming(const esphome::ESPTime &now, Upcoming *out, int max_rows) {
   return n;
 }
 
-// The departures card spans rows 2 and 3 and lists this many departures.
-constexpr int TRANSIT_H = ROW2_H + GUTTER + ROW3_H;  // 572 px
-constexpr int TRANSIT_ROWS = 8;
+// The departures card spans rows 2 to 4 and lists this many departures.
+constexpr int TRANSIT_H = ROW2_H + GUTTER + ROW3_H + GUTTER + ROW4_H;  // 884 px
+constexpr int TRANSIT_ROWS = 11;
 
 // Everything the card shows; the minute tick redraws it only when this changes.
 inline std::string transit_signature(const esphome::ESPTime &now) {
@@ -770,6 +710,7 @@ inline std::string transit_signature(const esphome::ESPTime &now) {
   std::string s = state.transit.valid ? "ok" : "wait";
   for (int i = 0; i < n; i++) {
     s += '|';
+    s += static_cast<char>('0' + rows[i].dep->stop);
     s += rows[i].dep->line;
     s += ' ';
     s += rows[i].dep->dest;
@@ -781,39 +722,30 @@ inline std::string transit_signature(const esphome::ESPTime &now) {
 
 inline bool transit_changed(const esphome::ESPTime &now) { return transit_signature(now) != state.transit_drawn; }
 
-inline void badge(Display &it, BaseFont *font, int x, int y, int w, int h, int r, bool filled, const char *text,
+// Line badge per stop: 0 = white on black, 1 = black with a 3 px outline,
+// 2 = black on light grey.
+inline void badge(Display &it, BaseFont *font, int x, int y, int w, int h, int r, int style, const char *text,
                   int baseline) {
-  fill_round_rect(it, x, y, w, h, r, BLACK);
-  if (!filled)
+  fill_round_rect(it, x, y, w, h, r, style == 2 ? GBB : BLACK);
+  if (style == 1)
     fill_round_rect(it, x + 3, y + 3, w - 6, h - 6, std::max(1, r - 3), WHITE);
-  it.print(x + w / 2, baseline, font, filled ? WHITE : BLACK, TextAlign::BASELINE_CENTER, text,
-           filled ? BLACK : WHITE);
+  const Color paper = style == 0 ? BLACK : (style == 1 ? WHITE : GBB);
+  it.print(x + w / 2, baseline, font, style == 0 ? WHITE : BLACK, TextAlign::BASELINE_CENTER, text, paper);
 }
 
 inline void draw_transit(Display &it, const Assets &a, const esphome::ESPTime &now) {
   const int x = col_x(8), width = span_w(4);
   card(it, x, ROW2_Y, width, TRANSIT_H);
   const int left = x + 37, right = x + width - 37;
-
-  // Legend: optional shared title, then a filled and an outlined swatch per stop.
-  int cx = left;
-  if (a.transit_title != nullptr && a.transit_title[0] != '\0')
-    cx += print_tracked(it, cx, 532, a.legend, BLACK, WHITE, upper(a.transit_title).c_str(), 2.2f) + 28;
-  for (int s = 0; s < 2; s++) {
-    fill_round_rect(it, cx, 514, 20, 20, 5, BLACK);
-    if (s == 1)
-      fill_round_rect(it, cx + 3, 517, 14, 14, 2, WHITE);
-    cx += 30;
-    cx += print_tracked(it, cx, 532, a.legend, BLACK, WHITE, upper(a.transit_labels[s]).c_str(), 2.2f) + 28;
-  }
+  title(it, a, left, 540, "DEPARTURES");
 
   state.transit_drawn = transit_signature(now);
   Upcoming rows[TRANSIT_ROWS];
   const int n = upcoming(now, rows, TRANSIT_ROWS);
-  // Rows are 44 px high and 16 px apart, the list ending at the card's bottom text edge.
-  const int list_top = ROW2_Y + TRANSIT_H - 25 - (TRANSIT_ROWS * 44 + (TRANSIT_ROWS - 1) * 16);
+  // Rows are 58 px high and 14 px apart, the list ending at the card's bottom text edge.
+  const int list_top = ROW2_Y + TRANSIT_H - 25 - (TRANSIT_ROWS * 58 + (TRANSIT_ROWS - 1) * 14);
   if (n == 0) {
-    it.print(left, list_top + 33, a.dest, BLACK, TextAlign::BASELINE_LEFT,
+    it.print(left, list_top + 26, a.dest, BLACK, TextAlign::BASELINE_LEFT,
              state.transit.valid ? "No departures soon" : "Waiting for departures", WHITE);
     return;
   }
@@ -824,25 +756,28 @@ inline void draw_transit(Display &it, const Assets &a, const esphome::ESPTime &n
   const int unit_w = text_width(it, a.minutes_unit, " min");
   for (int i = 0; i < n; i++) {
     const Departure &d = *rows[i].dep;
-    const int top = list_top + i * 60;
-    badge(it, a.title, left, top, badge_w, 44, 11, d.stop == 0, d.line, top + 32);
+    const int top = list_top + i * 72;
+    badge(it, a.title, left, top + 7, badge_w, 44, 11, d.stop, d.line, top + 39);
 
     char num[8];
     int minutes_w;
     if (rows[i].minutes == 0) {
       strcpy(num, "now");
-      it.print(right, top + 35, a.minutes, BLACK, TextAlign::BASELINE_RIGHT, num, WHITE);
+      it.print(right, top + 42, a.minutes, BLACK, TextAlign::BASELINE_RIGHT, num, WHITE);
       minutes_w = text_width(it, a.minutes, num);
     } else {
       snprintf(num, sizeof(num), "%d", std::min(rows[i].minutes, 999));
-      it.print(right, top + 35, a.minutes_unit, BLACK, TextAlign::BASELINE_RIGHT, " min", WHITE);
-      it.print(right - unit_w, top + 35, a.minutes, BLACK, TextAlign::BASELINE_RIGHT, num, WHITE);
+      it.print(right, top + 42, a.minutes_unit, BLACK, TextAlign::BASELINE_RIGHT, " min", WHITE);
+      it.print(right - unit_w, top + 42, a.minutes, BLACK, TextAlign::BASELINE_RIGHT, num, WHITE);
       minutes_w = unit_w + text_width(it, a.minutes, num);
     }
 
-    const int dx = left + badge_w + 18;
-    const std::string dest = fit_text(it, a.dest, d.dest, right - minutes_w - 18 - dx);
-    it.print(dx, top + 33, a.dest, BLACK, TextAlign::BASELINE_LEFT, dest.c_str(), WHITE);
+    // Destination, with the stop it leaves from underneath.
+    const int dx = left + badge_w + 18, max_w = right - minutes_w - 18 - dx;
+    it.print(dx, top + 26, a.dest, BLACK, TextAlign::BASELINE_LEFT, fit_text(it, a.dest, d.dest, max_w).c_str(),
+             WHITE);
+    const char *stop = d.stop < 3 && a.transit_names[d.stop] != nullptr ? a.transit_names[d.stop] : "";
+    it.print(dx, top + 53, a.stop, G55, TextAlign::BASELINE_LEFT, fit_text(it, a.stop, stop, max_w).c_str(), WHITE);
   }
 }
 
@@ -870,15 +805,15 @@ inline void draw_hours(Display &it, const Assets &a) {
 inline void draw_days(Display &it, const Assets &a) {
   static const char *const DAYS[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
   const Weather &w = state.weather;
-  const int x = col_x(8), width = span_w(4);
-  card(it, x, ROW4_Y, width, ROW4_H);
+  const int x = col_x(4), width = span_w(4);
+  card(it, x, ROW2_Y, width, ROW2_H);
   const int left = x + 33, right = x + width - 33;
-  title(it, a, left, 1142, "NEXT 4 DAYS");
+  title(it, a, left, 540, "NEXT 4 DAYS");
   if (!w.valid)
     return;
   for (int i = 0; i < w.day_count; i++) {
     const Day &d = w.days[i];
-    int top = 1157 + static_cast<int>(lroundf(i * 51.33f));
+    int top = 555 + i * 42;
     it.print(left, top + 29, a.title, BLACK, TextAlign::BASELINE_LEFT, DAYS[d.weekday], WHITE);
     it.image(left + 80, top, a.icon_day[icon_for(d.code, true)]);
     it.print(left + 134, top + 28, a.body, G44, TextAlign::BASELINE_LEFT, condition_text(d.code), WHITE);
@@ -957,7 +892,6 @@ inline void draw(Display &it, const Assets &a, const esphome::ESPTime &now, floa
   draw_clock(it, a, now);
   draw_outside(it, a);
   draw_inside(it, a, inside_temp, inside_humidity);
-  draw_wind(it, a);
   draw_transit(it, a, now);
   draw_hours(it, a);
   draw_days(it, a);

@@ -1,17 +1,19 @@
 # reTerminal E1003 dashboard: clock, weather, indoor climate, departures from
-# two stops (OVapi) and Buienradar rain for the next two hours. Drawing and
-# parsing: dashboard.h.
+# up to three stops (OVapi) and Buienradar rain for the next two hours. Drawing
+# and parsing: dashboard.h.
 
 substitutions:
   latitude: !secret latitude
   longitude: !secret longitude
-  # Departures card: OVapi platform codes per stop (comma-separate several)
-  # and the legend text. See README.
+  # Departures card: OVapi platform codes for up to three stops (comma-separate
+  # several codes for one stop; leave a stop empty if unused) and the name shown
+  # under each departure. See README.
   transit_stop_1: !secret transit_stop_1
   transit_stop_2: !secret transit_stop_2
-  transit_title: !secret transit_title
-  transit_label_1: !secret transit_label_1
-  transit_label_2: !secret transit_label_2
+  transit_stop_3: !secret transit_stop_3
+  transit_name_1: !secret transit_name_1
+  transit_name_2: !secret transit_name_2
+  transit_name_3: !secret transit_name_3
 
 esphome:
   name: reterminal-e1003
@@ -154,7 +156,7 @@ script:
   - id: fetch_weather
     then:
       - http_request.get:
-          url: "https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=Europe%2FAmsterdam&forecast_days=6&forecast_hours=25"
+          url: "https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code&hourly=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=Europe%2FAmsterdam&forecast_days=6&forecast_hours=25"
           capture_response: true
           max_response_buffer_size: 16kB
           on_response:
@@ -173,13 +175,23 @@ script:
     then:
       - http_request.get:
           # Plain HTTP: OVapi's HTTPS certificate doesn't match its host name.
-          url: "http://v0.ovapi.nl/tpc/${transit_stop_1},${transit_stop_2}"
+          url: !lambda |-
+            std::string url = "http://v0.ovapi.nl/tpc/";
+            for (const char *codes : {"${transit_stop_1}", "${transit_stop_2}", "${transit_stop_3}"}) {
+              if (codes[0] == '\0')
+                continue;
+              if (url.back() != '/')
+                url += ',';
+              url += codes;
+            }
+            return url;
           capture_response: true
           max_response_buffer_size: 128kB
           on_response:
             then:
               - lambda: |-
-                  if (response->status_code != 200 || !dash::parse_ovapi(body, "${transit_stop_1}"))
+                  static const char *const stops[] = {"${transit_stop_1}", "${transit_stop_2}", "${transit_stop_3}"};
+                  if (response->status_code != 200 || !dash::parse_ovapi(body, stops, 3))
                     ESP_LOGW("dash", "Departures update failed (HTTP %d)", response->status_code);
           on_error:
             then:
@@ -288,20 +300,18 @@ display:
       a.sun = id(font_sun);
       a.inside = id(font_inside);
       a.label = id(font_label);
-      a.value = id(font_value);
-      a.unit = id(font_unit);
       a.hour = id(font_hour);
       a.hour_temp = id(font_hour_temp);
       a.day_hi = id(font_day_hi);
       a.small = id(font_small);
       a.rain_bold = id(font_rain_bold);
-      a.legend = id(font_legend);
+      a.stop = id(font_stop);
       a.minutes = id(font_minutes);
       a.minutes_unit = id(font_minutes_unit);
       a.dest = id(font_dest);
-      a.transit_title = "${transit_title}";
-      a.transit_labels[0] = "${transit_label_1}";
-      a.transit_labels[1] = "${transit_label_2}";
+      a.transit_names[0] = "${transit_name_1}";
+      a.transit_names[1] = "${transit_name_2}";
+      a.transit_names[2] = "${transit_name_3}";
       esphome::display::BaseImage *i_now[] = {id(icon_sun_168), id(icon_moon_168), id(icon_partly_day_168),
           id(icon_partly_night_168), id(icon_cloud_168), id(icon_fog_168), id(icon_drizzle_168),
           id(icon_rain_168), id(icon_snow_168), id(icon_thunder_168)};
@@ -351,11 +361,6 @@ font:
     size: 36
     bpp: 4
     glyphs: *text_glyphs
-  - id: font_value
-    file: "gfonts://Inter@700"
-    size: 46
-    bpp: 4
-    glyphs: ["0123456789—"]
   - id: font_hour_temp
     file: "gfonts://Inter@700"
     size: 44
@@ -376,11 +381,6 @@ font:
     size: 26
     bpp: 4
     glyphs: *text_glyphs
-  - id: font_unit
-    file: "gfonts://Inter@600"
-    size: 28
-    bpp: 4
-    glyphs: [" BfthkmPa/%"]
   - id: font_hour
     file: "gfonts://Inter@600"
     size: 28
@@ -401,16 +401,16 @@ font:
     size: 24
     bpp: 4
     glyphs: *text_glyphs
-  # Departures: legend, destinations (accents, ellipsis for long names), minutes
-  # and unit. Line badges use font_title.
-  - id: font_legend
-    file: "gfonts://Inter@700"
-    size: 22
-    bpp: 4
-    glyphs: [" &'-./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ·"]
+  # Departures: destinations and stop names (accents, ellipsis for long names),
+  # minutes and unit. Line badges use font_title.
   - id: font_dest
     file: "gfonts://Inter@600"
-    size: 30
+    size: 28
+    bpp: 4
+    glyphs: [" !#%&'()*+,-./0123456789:;=?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz°−·–—€àáâäèéêëíîïóôöúûüçñ’…ÉÈËÖÜ"]
+  - id: font_stop
+    file: "gfonts://Inter@500"
+    size: 20
     bpp: 4
     glyphs: [" !#%&'()*+,-./0123456789:;=?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz°−·–—€àáâäèéêëíîïóôöúûüçñ’…ÉÈËÖÜ"]
   - id: font_minutes
