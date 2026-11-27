@@ -22,7 +22,7 @@ If Wi-Fi can't connect, the device opens a "reTerminal E1003 Setup" hotspot (pas
 
 ## Departures
 
-The card lists the next four departures from two stops, sorted by time: filled line badges are the first stop, outlined badges the second. Vehicles that end their trip at the stop are left out.
+The card lists the next four departures from two stops, sorted by time: filled line badges are the first stop, outlined badges the second. Vehicles that end their trip at the stop are left out. When both stops are on one route, a trip that calls at both (the same tram, say) is listed once, at the stop it reaches first, going by its stop order.
 
 Each stop is one or more OVapi platform codes (`transit_stop_1`, `transit_stop_2` in `secrets.yaml`). A platform serves one direction, so pick the one you board from. To check a code, open `http://v0.ovapi.nl/tpc/<code>`: it shows the stop name and the lines and destinations leaving from it. GVB codes are `3000` followed by the 5-digit stop number; `http://v0.ovapi.nl/stopareacode` lists stop areas by name, though not every platform belongs to one.
 

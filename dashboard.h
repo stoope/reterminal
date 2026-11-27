@@ -326,40 +326,79 @@ inline bool parse_open_meteo(const std::string &body) {
 }
 
 // OVapi /tpc/<codes>: one object per platform code with its "Passes". Codes
-// listed in first_stop belong to the first stop; the rest to the second.
+// listed in first_stop belong to the first stop; the rest to the second. A trip
+// that calls at both stops (same pass key) is listed only at the stop it
+// reaches first, going by its stop order on that trip.
 inline bool parse_ovapi(const std::string &body, const char *first_stop) {
   return esphome::json::parse_json(body, [first_stop](JsonObject root) -> bool {
-    std::vector<Departure> list;
+    struct Pass {
+      std::string trip;
+      int order;
+      bool boardable;
+      Departure dep;
+    };
+    std::vector<Pass> passes;
     int platforms = 0;
     for (JsonPair platform : root) {
       platforms++;
       const uint8_t stop = strstr(first_stop, platform.key().c_str()) != nullptr ? 0 : 1;
-      JsonObject passes = platform.value()["Passes"];
-      for (JsonPair pass : passes) {
+      JsonObject platform_passes = platform.value()["Passes"];
+      for (JsonPair pass : platform_passes) {
         JsonObject p = pass.value();
-        // A vehicle ending its trip here can't be boarded; skip passed and cancelled ones too.
-        if (strcmp(p["JourneyStopType"] | "", "LAST") == 0)
-          continue;
         const char *status = p["TripStopStatus"] | "";
-        if (strcmp(status, "PASSED") == 0 || strcmp(status, "CANCEL") == 0)
+        if (strcmp(status, "CANCEL") == 0)  // the stop isn't served on this trip
           continue;
-        struct tm t {};
-        if (sscanf(p["ExpectedDepartureTime"] | "", "%d-%d-%dT%d:%d:%d", &t.tm_year, &t.tm_mon, &t.tm_mday,
-                   &t.tm_hour, &t.tm_min, &t.tm_sec) != 6)
+        // OVapi times are local (Europe/Amsterdam) without an offset. ESPHome no
+        // longer sets the C library's TZ, so mktime() would read them as UTC;
+        // convert with ESPHome's own time zone instead.
+        int year, month, day, hour, minute, second;
+        if (sscanf(p["ExpectedDepartureTime"] | "", "%d-%d-%dT%d:%d:%d", &year, &month, &day, &hour, &minute,
+                   &second) != 6)
           continue;
-        t.tm_year -= 1900;
-        t.tm_mon -= 1;
-        t.tm_isdst = -1;  // local time (Europe/Amsterdam, set by the time component)
-        Departure d;
-        d.when = mktime(&t);
-        d.stop = stop;
-        strncpy(d.line, p["LinePublicNumber"] | "?", sizeof(d.line) - 1);
-        strncpy(d.dest, p["DestinationName50"] | "", sizeof(d.dest) - 1);
-        list.push_back(d);
+        esphome::ESPTime t{};
+        t.year = year;
+        t.month = month;
+        t.day_of_month = day;
+        t.hour = hour;
+        t.minute = minute;
+        t.second = second;
+        t.recalc_timestamp_local();
+        if (t.timestamp == -1)
+          continue;
+        Pass x;
+        x.trip = pass.key().c_str();
+        x.order = p["UserStopOrderNumber"] | 0;
+        // A vehicle ending its trip here can't be boarded and a passed one has
+        // gone, but both still tell which stop the trip reaches first.
+        x.boardable = strcmp(p["JourneyStopType"] | "", "LAST") != 0 && strcmp(status, "PASSED") != 0;
+        x.dep.when = t.timestamp;
+        x.dep.stop = stop;
+        strncpy(x.dep.line, p["LinePublicNumber"] | "?", sizeof(x.dep.line) - 1);
+        strncpy(x.dep.dest, p["DestinationName50"] | "", sizeof(x.dep.dest) - 1);
+        passes.push_back(x);
       }
     }
     if (platforms == 0)
       return false;
+    std::vector<Departure> list;
+    int repeats = 0;
+    for (const Pass &x : passes) {
+      if (!x.boardable)
+        continue;
+      bool first = true;
+      for (const Pass &o : passes) {
+        if (&o == &x || o.trip != x.trip)
+          continue;
+        if (o.order > 0 && x.order > 0 ? o.order < x.order : o.dep.when < x.dep.when) {
+          first = false;
+          break;
+        }
+      }
+      if (first)
+        list.push_back(x.dep);
+      else
+        repeats++;
+    }
     std::sort(list.begin(), list.end(), [](const Departure &a, const Departure &b) { return a.when < b.when; });
     Transit t;
     t.valid = true;
@@ -369,7 +408,13 @@ inline bool parse_ovapi(const std::string &body, const char *first_stop) {
       t.deps[t.count++] = d;
     }
     state.transit = t;
-    ESP_LOGI(TAG, "Departures: %d from %d platforms", static_cast<int>(list.size()), platforms);
+    if (t.count > 0) {
+      const long in_s = static_cast<long>(t.deps[0].when - ::time(nullptr));
+      ESP_LOGI(TAG, "Departures: %d from %d platforms (%d repeats hidden); first %s to %s in %ld min %ld s",
+               t.count, platforms, repeats, t.deps[0].line, t.deps[0].dest, in_s / 60, in_s % 60);
+    } else {
+      ESP_LOGI(TAG, "Departures: none from %d platforms", platforms);
+    }
     return true;
   });
 }

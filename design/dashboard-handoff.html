@@ -237,7 +237,7 @@
     <li>Two-column blocks (Inside, Wind &amp; air) put the second column against the right text edge; each column is left-aligned inside.</li>
     <li>The Outside now icon is trimmed to its ink and right-aligned to the text edge, centred on the temperature row.</li>
     <li>Next 24 hours spreads its 8 items edge to edge: the first starts at the title's left edge, the last ends at the right text edge.</li>
-    <li>Departures: the legend is an optional shared title (the part both stop names have in common) followed by a filled and an outlined swatch with each stop's label. The four rows are sorted by time; all badges take the width of the widest line number (at least 48 px) so destinations line up, and a long destination ends in an ellipsis before the minutes. 0 minutes reads "now".</li>
+    <li>Departures: the legend is an optional shared title (the part both stop names have in common) followed by a filled and an outlined swatch with each stop's label. The four rows are sorted by time, and a trip that calls at both stops is listed once, at the stop it reaches first; all badges take the width of the widest line number (at least 48 px) so destinations line up, and a long destination ends in an ellipsis before the minutes. 0 minutes reads "now".</li>
     <li>Rain chart: the first time label sits flush left and the last flush right; the others are centred under their bar.</li>
     <li>The clock uses tabular figures: each digit is centred in a fixed-width cell so the time doesn't shift as it changes.</li>
   </ul>
@@ -298,7 +298,7 @@
         <tr><td>Next 24 hours</td><td>Open-Meteo <code>hourly</code>: every 3 hours from the next full hour, 8 items</td></tr>
         <tr><td>Next 4 days</td><td>Open-Meteo <code>daily</code>, the 4 days after today</td></tr>
         <tr><td>Inside</td><td>On-board SHT4x sensor</td></tr>
-        <tr><td>Departures</td><td>OVapi <code>/tpc/&lt;codes&gt;</code> for one platform (direction) per stop, every 2 minutes: <code>LinePublicNumber</code>, <code>DestinationName50</code>, <code>ExpectedDepartureTime</code> (live). Trips that end at the stop and passed or cancelled ones are skipped. The next 4 count down every minute</td></tr>
+        <tr><td>Departures</td><td>OVapi <code>/tpc/&lt;codes&gt;</code> for one platform (direction) per stop, every 2 minutes: <code>LinePublicNumber</code>, <code>DestinationName50</code>, <code>ExpectedDepartureTime</code> (live). Trips that end at the stop and passed or cancelled ones are skipped; a trip calling at both stops shows only at the first, by <code>UserStopOrderNumber</code>. The next 4 count down every minute</td></tr>
         <tr><td>Word of the day</td><td>87 built-in Dutch words with meaning and example (<code>dashboard.h</code>), a new one each day</td></tr>
         <tr><td>Rain next 2 hours</td><td>Buienradar <code>raintext</code> in 5-minute steps, mm/h = 10^((value − 109) / 32). Bars reach full height at 3 mm/h; guides at 1 mm/h (moderate) and 2.5 mm/h (heavy). A dry forecast shows "No rain expected".</td></tr>
       </tbody>
