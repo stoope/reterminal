@@ -739,9 +739,10 @@ inline std::string range_text(float lo, float hi, bool temperature) {
 }
 
 // Inside row: the title, then temperature and humidity, each with its 24-hour
-// line and range. The three groups spread across the row with equal gaps.
+// line and range. The title and the two groups sit SPACE apart, the same as the
+// card's side padding, and the two lines stretch to share the rest equally.
 inline void draw_inside(Display &it, const Assets &a, float temp, float humidity) {
-  constexpr int SPARK_W = 200, SPARK_H = 40, GAP = 20;
+  constexpr int SPARK_H = 40, GAP = 20, SPACE = 32;
   const int x = col_x(0), width = span_w(8);
   card(it, x, INSIDE_Y, width, INSIDE_H);
   const int left = x + 37, right = x + width - 37;
@@ -770,20 +771,22 @@ inline void draw_inside(Display &it, const Assets &a, float temp, float humidity
   const int title_w = tracked_width(it, a.title, "INSIDE", 3.36f);
   const int t_w = temperature_width(it, a.inside, t, -1.44f, 1);
   const int h_w = tracked_width(it, a.inside, hum, -1.44f);
-  const int t_group = t_w + GAP + SPARK_W + GAP + text_width(it, a.label, t_range.c_str());
-  const int h_group = h_w + GAP + SPARK_W + GAP + text_width(it, a.label, h_range.c_str());
-  const int gap = std::max(GAP, (right - left - title_w - t_group - h_group) / 2);
+  const int t_range_w = text_width(it, a.label, t_range.c_str());
+  const int h_range_w = text_width(it, a.label, h_range.c_str());
+  const int fixed = title_w + 2 * SPACE + t_w + h_w + 4 * GAP + t_range_w + h_range_w;
+  const int spark_w = std::max(SPARK_H, (right - left - fixed) / 2);
 
   title(it, a, left, INSIDE_Y + 57, "INSIDE");
-  int gx = left + title_w + gap;
+  int gx = left + title_w + SPACE;
   print_temperature(it, gx, INSIDE_Y + 64, a.inside, t, -1.44f, 1);
-  sparkline(it, gx + t_w + GAP, INSIDE_Y + 27, SPARK_W, SPARK_H, h.temp, 0.6f);
-  it.print(gx + t_w + GAP + SPARK_W + GAP, INSIDE_Y + 56, a.label, G55, TextAlign::BASELINE_LEFT, t_range.c_str(),
+  sparkline(it, gx + t_w + GAP, INSIDE_Y + 27, spark_w, SPARK_H, h.temp, 0.6f);
+  it.print(gx + t_w + GAP + spark_w + GAP, INSIDE_Y + 56, a.label, G55, TextAlign::BASELINE_LEFT, t_range.c_str(),
            WHITE);
-  gx = right - h_group;
+  // The humidity group ends on the right text edge; an odd pixel goes to the gap before it.
+  gx = right - (h_w + GAP + spark_w + GAP + h_range_w);
   print_tracked(it, gx, INSIDE_Y + 64, a.inside, BLACK, WHITE, hum, -1.44f);
-  sparkline(it, gx + h_w + GAP, INSIDE_Y + 27, SPARK_W, SPARK_H, h.hum, 4.0f);
-  it.print(gx + h_w + GAP + SPARK_W + GAP, INSIDE_Y + 56, a.label, G55, TextAlign::BASELINE_LEFT, h_range.c_str(),
+  sparkline(it, gx + h_w + GAP, INSIDE_Y + 27, spark_w, SPARK_H, h.hum, 4.0f);
+  it.print(gx + h_w + GAP + spark_w + GAP, INSIDE_Y + 56, a.label, G55, TextAlign::BASELINE_LEFT, h_range.c_str(),
            WHITE);
 }
 
