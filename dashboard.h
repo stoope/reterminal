@@ -86,6 +86,7 @@ struct Day {
 
 struct Weather {
   bool valid{false};
+  time_t updated{0};  // last successful update (UTC epoch), 0 until the first
   float temp{NAN}, feels{NAN};
   int humidity{0}, code{3};
   bool is_day{true};
@@ -99,6 +100,7 @@ struct Weather {
 
 struct Rain {
   bool valid{false};
+  time_t updated{0};  // last successful update (UTC epoch), 0 until the first
   std::vector<float> mm_per_hour;
   std::vector<std::string> times;
 };
@@ -114,6 +116,7 @@ struct Departure {
 
 struct Transit {
   bool valid{false};  // at least one successful fetch
+  time_t updated{0};  // last successful update (UTC epoch), 0 until the first
   Departure deps[16];
   int count{0};
 };
@@ -331,8 +334,10 @@ inline bool parse_open_meteo(const std::string &body) {
       d.t_min = d_min[i] | NAN;
     }
     w.valid = !std::isnan(w.temp);
-    if (w.valid)
+    if (w.valid) {
+      w.updated = ::time(nullptr);
       state.weather = w;
+    }
     return w.valid;
   });
 }
@@ -420,6 +425,7 @@ inline bool parse_ovapi(const std::string &body, const char *const *stops, int s
     std::sort(list.begin(), list.end(), [](const Departure &a, const Departure &b) { return a.when < b.when; });
     Transit t;
     t.valid = true;
+    t.updated = ::time(nullptr);
     for (const Departure &d : list) {
       if (t.count == 16)
         break;
@@ -458,6 +464,7 @@ inline bool parse_buienradar(const std::string &body) {
   if (rain.empty())
     return false;
   state.rain.valid = true;
+  state.rain.updated = ::time(nullptr);
   state.rain.mm_per_hour = rain;
   state.rain.times = times;
   return true;
@@ -598,6 +605,52 @@ inline std::string fit_text(Display &it, BaseFont *font, const char *text, int m
       return candidate;
   }
   return "…";
+}
+
+// ---------------------------------------------------------------------------
+// Update labels: when a card's data last updated successfully; failed fetches
+// don't change it. Once that update is older than the card's max age (seconds)
+// the label turns into a black pill. Each age falls between two and three
+// refreshes, so a single failed fetch doesn't trip it.
+constexpr int WEATHER_MAX_AGE = 40 * 60;  // Open-Meteo, refreshed every 15 minutes
+constexpr int RAIN_MAX_AGE = 12 * 60;     // Buienradar, every 5 minutes
+constexpr int TRANSIT_MAX_AGE = 5 * 60;   // OVapi, every 2 minutes
+
+inline const char *const SHORT_DAYS[7] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+
+// "Updated 16:34", or "Updated Wed 22:10" when it was on an earlier day. Returns
+// false (no label) before the first update or while the clock isn't set.
+inline bool updated_label(time_t updated, const esphome::ESPTime &now, int max_age, char *out, size_t size,
+                          bool *stale) {
+  if (updated == 0 || !now.is_valid())
+    return false;
+  const esphome::ESPTime t = esphome::ESPTime::from_epoch_local(updated);
+  if (!t.is_valid())
+    return false;
+  if (t.year == now.year && t.day_of_year == now.day_of_year)
+    snprintf(out, size, "Updated %02d:%02d", t.hour, t.minute);
+  else
+    snprintf(out, size, "Updated %s %02d:%02d", SHORT_DAYS[(t.day_of_week + 6) % 7], t.hour, t.minute);
+  *stale = now.timestamp - updated > max_age;
+  return true;
+}
+
+// The label on a card's title row, right-aligned to its text edge: 24 px grey,
+// or white on a black pill (34 px high, 10 px corners, 12 px side padding) once
+// it's past max_age.
+inline void draw_updated(Display &it, const Assets &a, int right, int baseline, time_t updated,
+                         const esphome::ESPTime &now, int max_age) {
+  char text[32];
+  bool stale = false;
+  if (!updated_label(updated, now, max_age, text, sizeof(text), &stale))
+    return;
+  if (!stale) {
+    it.print(right, baseline, a.label, G55, TextAlign::BASELINE_RIGHT, text, WHITE);
+    return;
+  }
+  const int w = text_width(it, a.label, text) + 24;
+  fill_round_rect(it, right - w, baseline - 25, w, 34, 10, BLACK);
+  it.print(right - 12, baseline, a.label, WHITE, TextAlign::BASELINE_RIGHT, text, BLACK);
 }
 
 // ---------------------------------------------------------------------------
@@ -816,11 +869,18 @@ inline int upcoming(const esphome::ESPTime &now, Upcoming *out, int max_rows) {
 constexpr int TRANSIT_H = RAIN_Y + RAIN_H - ROW2_Y;  // 884 px
 constexpr int TRANSIT_ROWS = 11;
 
-// Everything the card shows; the minute tick redraws it only when this changes.
+// Everything the card shows, its update label included; the minute tick
+// redraws it only when this changes.
 inline std::string transit_signature(const esphome::ESPTime &now) {
   Upcoming rows[TRANSIT_ROWS];
   const int n = upcoming(now, rows, TRANSIT_ROWS);
   std::string s = state.transit.valid ? "ok" : "wait";
+  char label[32];
+  bool stale = false;
+  if (updated_label(state.transit.updated, now, TRANSIT_MAX_AGE, label, sizeof(label), &stale)) {
+    s += stale ? "|stale " : "|";
+    s += label;
+  }
   for (int i = 0; i < n; i++) {
     s += '|';
     s += static_cast<char>('0' + rows[i].dep->stop);
@@ -851,6 +911,7 @@ inline void draw_transit(Display &it, const Assets &a, const esphome::ESPTime &n
   card(it, x, ROW2_Y, width, TRANSIT_H);
   const int left = x + 37, right = x + width - 37;
   title(it, a, left, 540, "DEPARTURES");
+  draw_updated(it, a, right, 540, state.transit.updated, now, TRANSIT_MAX_AGE);
 
   state.transit_drawn = transit_signature(now);
   Upcoming rows[TRANSIT_ROWS];
@@ -915,13 +976,14 @@ inline void draw_hours(Display &it, const Assets &a) {
   }
 }
 
-inline void draw_days(Display &it, const Assets &a) {
-  static const char *const DAYS[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+inline void draw_days(Display &it, const Assets &a, const esphome::ESPTime &now) {
   const Weather &w = state.weather;
   const int x = col_x(0), width = span_w(8);
   card(it, x, DAYS_Y, width, DAYS_H);
   const int left = x + 33, right = x + width - 33;
   title(it, a, left, DAYS_Y + 50, "NEXT 7 DAYS");
+  // The only weather label: Next 24 hours and Outside now come from the same request.
+  draw_updated(it, a, right, DAYS_Y + 50, w.updated, now, WEATHER_MAX_AGE);
   if (!w.valid || w.day_count == 0)
     return;
   // Each day: 52 px icon, then the day over high and low. The first day starts
@@ -933,7 +995,7 @@ inline void draw_days(Display &it, const Assets &a) {
     hi[i] = temp_text(w.days[i].t_max);
     lo[i] = temp_text(w.days[i].t_min);
     const int temps_w = text_width(it, a.rain_bold, hi[i].c_str()) + 8 + text_width(it, a.day_lo, lo[i].c_str());
-    item_w[i] = 52 + 10 + std::max(text_width(it, a.rain_bold, DAYS[w.days[i].weekday]), temps_w);
+    item_w[i] = 52 + 10 + std::max(text_width(it, a.rain_bold, SHORT_DAYS[w.days[i].weekday]), temps_w);
     total += item_w[i];
   }
   const float gap = n > 1 ? (right - left - total) / float(n - 1) : 0;
@@ -943,7 +1005,7 @@ inline void draw_days(Display &it, const Assets &a) {
     const int ix = static_cast<int>(lroundf(cx));
     const int tx = ix + 62;
     it.image(ix, mid - 26, a.icon_day[icon_for(d.code, true)]);
-    it.print(tx, mid - 7, a.rain_bold, BLACK, TextAlign::BASELINE_LEFT, DAYS[d.weekday], WHITE);
+    it.print(tx, mid - 7, a.rain_bold, BLACK, TextAlign::BASELINE_LEFT, SHORT_DAYS[d.weekday], WHITE);
     it.print(tx, mid + 26, a.rain_bold, BLACK, TextAlign::BASELINE_LEFT, hi[i].c_str(), WHITE);
     it.print(tx + text_width(it, a.rain_bold, hi[i].c_str()) + 8, mid + 26, a.day_lo, G55, TextAlign::BASELINE_LEFT,
              lo[i].c_str(), WHITE);
@@ -951,12 +1013,13 @@ inline void draw_days(Display &it, const Assets &a) {
   }
 }
 
-inline void draw_rain(Display &it, const Assets &a) {
+inline void draw_rain(Display &it, const Assets &a, const esphome::ESPTime &now) {
   const Rain &r = state.rain;
   card(it, col_x(0), RAIN_Y, span_w(8), RAIN_H);
   title(it, a, 69, RAIN_Y + 50, "RAIN NEXT 2 HOURS");
   // Chart: baseline 122 px down, bars full height (110 px) at 3 mm/h.
   const int sx = 69, sy = RAIN_Y + 67, sw = 1120;
+  draw_updated(it, a, sx + sw, RAIN_Y + 50, r.updated, now, RAIN_MAX_AGE);
   dashed_hline(it, sx, sx + sw, sy + 30, G99);
   dashed_hline(it, sx, sx + sw, sy + 85, G99);
   it.print(sx + sw - 4, sy + 24, a.small, G55, TextAlign::BASELINE_RIGHT, "heavy", WHITE);
@@ -1008,7 +1071,7 @@ inline void draw(Display &it, const Assets &a, const esphome::ESPTime &now, floa
       return;
     case Region::RAIN:
       it.filled_rectangle(col_x(0), RAIN_Y, span_w(8), RAIN_H, WHITE);
-      draw_rain(it, a);
+      draw_rain(it, a, now);
       return;
     case Region::TRANSIT:
       it.filled_rectangle(col_x(8), ROW2_Y, span_w(4), TRANSIT_H, WHITE);
@@ -1024,8 +1087,8 @@ inline void draw(Display &it, const Assets &a, const esphome::ESPTime &now, floa
   draw_inside(it, a, inside_temp, inside_humidity);
   draw_transit(it, a, now);
   draw_hours(it, a);
-  draw_days(it, a);
-  draw_rain(it, a);
+  draw_days(it, a, now);
+  draw_rain(it, a, now);
 }
 
 }  // namespace dash

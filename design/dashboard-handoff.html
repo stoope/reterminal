@@ -95,7 +95,10 @@
         </section>
 
         <section style="grid-column: span 4; grid-row: span 4; min-width: 0; border: 5px solid #000000; border-radius: 32px; padding: 20px 32px; display: flex; flex-direction: column; justify-content: space-between">
-          <h2 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase">Departures</h2>
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 16px">
+            <h2 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase">Departures</h2>
+            <span style="font-size: 24px; font-weight: 500; color: #555555; white-space: nowrap">Updated 16:34</span>
+          </div>
           <div style="display: flex; flex-direction: column; gap: 14px">
             <div style="display: flex; align-items: center; gap: 18px; height: 58px">
               <span style="flex: none; min-width: 60px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 11px; background: #000000; color: #ffffff; font-size: 28px; font-weight: 700; display: flex; align-items: center; justify-content: center">1</span>
@@ -189,7 +192,10 @@
         </section>
 
         <section style="grid-column: span 8; min-width: 0; min-height: 0; box-sizing: border-box; border: 5px solid #000000; border-radius: 32px; padding: 18px 28px; display: flex; flex-direction: column; gap: 8px; background: #ffffff; color: #000000; font-family: 'Inter', sans-serif; overflow: hidden">
-          <h2 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase">Next 7 days</h2>
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 16px">
+            <h2 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase">Next 7 days</h2>
+            <span style="font-size: 24px; font-weight: 500; color: #555555; white-space: nowrap">Updated 16:30</span>
+          </div>
           <div style="flex: 1 1 0; min-height: 0; display: flex; justify-content: space-between; align-items: center">
               <div style="flex: none; display: flex; align-items: center; gap: 10px">
                 <svg viewBox="0 0 48 48" width="52" height="52" fill="none" stroke="#000000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Overcast" style="flex: none"><path d="M13 37a8 8 0 0 1-.5-15.9 11 11 0 0 1 21-1.6 9 9 0 0 1 1.5 17.5z"/></svg>
@@ -235,7 +241,10 @@
           </div>
         </section>
         <section style="grid-column: span 8; min-width: 0; border: 5px solid #000000; border-radius: 32px; padding: 18px 32px 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px">
-          <h2 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase">Rain next 2 hours</h2>
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 16px">
+            <h2 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase">Rain next 2 hours</h2>
+            <span style="font-size: 24px; font-weight: 500; color: #555555; white-space: nowrap">Updated 16:33</span>
+          </div>
           <svg viewBox="0 0 1120 158" width="1120" height="158" role="img" aria-label="Light rain expected from 17:05 to 17:50, heaviest around 17:25, dry after that" style="display: block; font-family: 'Inter', sans-serif">
             <path d="M0 30.3H1120M0 85.3H1120" fill="none" stroke="#999999" stroke-width="2" stroke-dasharray="8 10"></path>
             <text x="1116" y="24" font-size="22" font-weight="600" fill="#555555" text-anchor="end">heavy</text>
@@ -285,6 +294,7 @@
   <ul>
     <li>The Inside row puts 32 px between the title and each group, the same as its side padding. Its two 24-hour lines stretch to share the rest of the width equally, so the row ends on the right text edge. The lines are 40 px high, 20 px from the value and the range, with the oldest sample on the left and a dot on the newest.</li>
     <li>Next 7 days spreads its items edge to edge: the first starts at the left text edge, the last ends at the right one, with equal gaps between. Outside now puts the humidity on its title row, against the right text edge.</li>
+    <li>Next 7 days, Rain next 2 hours and Departures put their last successful update on the title row, against the right text edge: "Updated 16:34", with the weekday ("Updated Wed 22:10") if it was on an earlier day. The Next 7 days time also covers Next 24 hours and Outside now, which come from the same request. Failed fetches don't change it. Once that update is more than 40 minutes old for the weather, 12 for rain or 5 for departures, the label turns white on a black pill: 34 px high, 10 px corners, 12 px side padding, the text on the title baseline.</li>
     <li>The Outside now icon is trimmed to its ink and right-aligned to the text edge, centred on the temperature row.</li>
     <li>Next 24 hours spreads its 8 items edge to edge: the first starts at the title's left edge, the last ends at the right text edge.</li>
     <li>Departures: eleven rows (58 px high, 14 px apart, ending at the bottom text edge) sorted by time, each naming its stop in grey under the destination, with a badge style per stop (filled, outlined, light grey); there is no legend. A trip that calls at more than one of the stops is listed once, at the stop it reaches first. All badges take the width of the widest line number (at least 60 px) so destinations line up; long destinations and stop names end in an ellipsis before the minutes. 0 minutes reads "now".</li>
@@ -311,7 +321,7 @@
         <tr><td>Destinations</td><td>Inter</td><td>28 / 600</td><td>Black</td></tr>
         <tr><td>Line badges</td><td>Inter</td><td>28 / 700</td><td>44 px high, 11 px radius: white on black for the first stop, black with a 3 px outline for the second, black on light grey for the third</td></tr>
         <tr><td>Details, conditions, chart times</td><td>Inter</td><td>26 / 500</td><td>#444444; sunrise, sunset and outside humidity 26 / 600 black; first chart time 26 / 700 black</td></tr>
-        <tr><td>Labels, Inside 24-hour ranges</td><td>Inter</td><td>24 / 500</td><td>#555555</td></tr>
+        <tr><td>Labels, Inside 24-hour ranges, update times</td><td>Inter</td><td>24 / 500</td><td>#555555; an out-of-date update time is white on a black pill</td></tr>
         <tr><td>Chart guide labels</td><td>Inter</td><td>22 / 600</td><td>#555555</td></tr>
         <tr><td>Departure stop names</td><td>Inter</td><td>20 / 500</td><td>#555555, under the destination</td></tr>
       </tbody>
@@ -324,9 +334,9 @@
     <table>
       <thead><tr><th>Colour</th><th>Use</th></tr></thead>
       <tbody>
-        <tr><td><span class="swatch" style="background: #000000"></span><code>#000000</code></td><td>Text, borders, icons, bars, line badges of the first two stops</td></tr>
+        <tr><td><span class="swatch" style="background: #000000"></span><code>#000000</code></td><td>Text, borders, icons, bars, line badges of the first two stops, out-of-date update pills</td></tr>
         <tr><td><span class="swatch" style="background: #444444"></span><code>#444444</code></td><td>Details, conditions, hourly times, chart times</td></tr>
-        <tr><td><span class="swatch" style="background: #555555"></span><code>#555555</code></td><td>Labels, daily low, chart guide labels, departure stop names</td></tr>
+        <tr><td><span class="swatch" style="background: #555555"></span><code>#555555</code></td><td>Labels, daily low, chart guide labels, departure stop names, update times</td></tr>
         <tr><td><span class="swatch" style="background: #999999"></span><code>#999999</code></td><td>Dashed rain guides</td></tr>
         <tr><td><span class="swatch" style="background: #bbbbbb"></span><code>#BBBBBB</code></td><td>Line badges for the third departure stop</td></tr>
         <tr><td><span class="swatch" style="background: #ffffff"></span><code>#FFFFFF</code></td><td>Paper</td></tr>
@@ -350,6 +360,7 @@
         <tr><td>Inside</td><td>On-board SHT4x sensor. The 24-hour lines and ranges come from a sample every 10 minutes kept in memory, so they start empty after a restart</td></tr>
         <tr><td>Departures</td><td>OVapi <code>/tpc/&lt;codes&gt;</code> for one platform (direction) per stop, up to three stops, every 2 minutes: <code>LinePublicNumber</code>, <code>DestinationName50</code>, <code>ExpectedDepartureTime</code> (live). Trips that end at the stop and passed or cancelled ones are skipped; a trip calling at several of the stops shows only at the first, by <code>UserStopOrderNumber</code>. The next 11 count down every minute; stop names come from the configuration</td></tr>
         <tr><td>Rain next 2 hours</td><td>Buienradar <code>raintext</code> in 5-minute steps, mm/h = 10^((value − 109) / 32). Bars reach full height at 3 mm/h; guides at 1 mm/h (moderate) and 2.5 mm/h (heavy). A dry forecast shows "No rain expected".</td></tr>
+        <tr><td>Update times</td><td>The time each card's source last returned usable data: Open-Meteo on Next 7 days (the same request fills Next 24 hours and Outside now), Buienradar for Rain next 2 hours, OVapi for Departures. Failed fetches leave it unchanged</td></tr>
       </tbody>
     </table>
   </div>
