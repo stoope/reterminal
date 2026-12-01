@@ -86,9 +86,15 @@ time:
         - pcf8563.write_time: rtc_time
         - script.execute: redraw_full
     on_time:
+      # The clock, on the minute.
       - seconds: 0
         then:
-          - script.execute: tick_clock
+          - lambda: "dash::request(dash::Region::CLOCK);"
+          - script.execute: redraw
+      # Fresh data once the clock is drawn.
+      - seconds: 5
+        then:
+          - script.execute: refresh_minute
 
 sensor:
   - platform: sht4x
@@ -134,28 +140,8 @@ binary_sensor:
     on_press:
       - script.execute: refresh_all
 
-globals:
-  - id: refresh_count
-    type: int
-    initial_value: "0"
-
-# Rain every 5 minutes; weather with a full redraw every 15 minutes. Departures
-# every 2 minutes; their card redraws on the minute tick when it changes.
+# Inside climate history for the 24-hour lines.
 interval:
-  - interval: 5min
-    then:
-      - lambda: "id(refresh_count)++;"
-      - if:
-          condition:
-            lambda: "return id(refresh_count) % 3 == 0;"
-          then:
-            - script.execute: refresh_all
-          else:
-            - script.execute: refresh_rain
-  - interval: 2min
-    then:
-      - script.execute: fetch_transit
-  # Inside climate history for the 24-hour lines.
   - interval: 10min
     then:
       - lambda: "dash::record_inside(id(inside_temp).state, id(inside_humidity).state);"
@@ -238,56 +224,81 @@ script:
       - script.wait: fetch_transit
       - script.execute: redraw_full
 
-  - id: refresh_rain
-    mode: single
+  # Every minute, 5 seconds past. On the quarter hour, when Open-Meteo's current
+  # values move on, everything with a full redraw (which also brings the new
+  # date at midnight); otherwise departures and rain.
+  - id: refresh_minute
     then:
-      - script.execute: fetch_rain
-      - script.wait: fetch_rain
       - if:
           condition:
-            not:
-              - script.is_running: redraw_full
+            lambda: "return id(sntp_time).now().minute % 15 == 0;"
           then:
-            - lambda: "dash::state.region = dash::Region::RAIN;"
-            - component.update: epd
+            - script.execute: refresh_all
+          else:
+            - if:
+                condition:
+                  not:
+                    - script.is_running: refresh_all
+                then:
+                  - script.execute: refresh_live
+
+  # Departures and rain, then a redraw of only what changed. Buienradar makes a
+  # new frame every 5 minutes; fetching every minute shows it within a minute.
+  # The Inside row redraws here too when its readings or lines moved.
+  - id: refresh_live
+    mode: single
+    then:
+      - script.execute: fetch_transit
+      - script.wait: fetch_transit
+      - script.execute: fetch_rain
+      - script.wait: fetch_rain
+      - lambda: |-
+          const auto now = id(sntp_time).now();
+          if (dash::transit_changed(now))
+            dash::request(dash::Region::TRANSIT);
+          if (dash::inside_changed(id(inside_temp).state, id(inside_humidity).state))
+            dash::request(dash::Region::INSIDE);
+          if (dash::rain_changed(now))
+            dash::request(dash::Region::RAIN);
+      - script.execute: redraw
 
   # Full redraw with the GC16 waveform: clean greys, clears ghosting.
   - id: redraw_full
     mode: restart
     then:
       - delay: 1s
-      - lambda: "dash::state.region = dash::Region::FULL;"
-      - component.update: epd
+      - lambda: "dash::request(dash::Region::FULL);"
+      - script.execute: redraw
 
-  # Minute tick: redraw the clock with the fast DU waveform (no flash), then the
-  # departures card with GL16 (grey-capable, no flash) if its minutes changed.
-  - id: tick_clock
+  # Draws the regions waiting in dash's queue, one display update each: the
+  # clock with the fast DU waveform, departures and Inside with GL16 (greys, no
+  # flash), rain and full redraws with GC16 (flashes, but clears ghosting). The
+  # panel keeps only one waiting update and a newer request replaces it, so the
+  # next one goes in only once the display lambda has drawn the one before.
+  - id: redraw
+    mode: queued
     then:
-      - if:
+      - while:
           condition:
-            lambda: |-
-              auto now = id(sntp_time).now();
-              return now.is_valid() && now.hour == 0 && now.minute == 0;
+            lambda: "return dash::queued();"
           then:
-            - script.execute: redraw_full
-          else:
-            - if:
+            - lambda: "dash::take_next();"
+            - it8951.update:
+                id: epd
+                mode: !lambda |-
+                  switch (dash::state.region) {
+                    case dash::Region::CLOCK:
+                      return it8951::UPDATE_MODE_DU;
+                    case dash::Region::TRANSIT:
+                    case dash::Region::INSIDE:
+                      return it8951::UPDATE_MODE_GL16;
+                    default:
+                      return it8951::UPDATE_MODE_GC16;
+                  }
+            - wait_until:
                 condition:
-                  not:
-                    - script.is_running: redraw_full
-                then:
-                  - lambda: "dash::state.region = dash::Region::CLOCK;"
-                  - it8951.update:
-                      id: epd
-                      mode: DU
-                  - if:
-                      condition:
-                        lambda: "return dash::transit_changed(id(sntp_time).now());"
-                      then:
-                        - lambda: "dash::state.region = dash::Region::TRANSIT;"
-                        - it8951.update:
-                            id: epd
-                            mode: GL16
+                  lambda: "return !dash::state.region_pending;"
+                timeout: 30s
 
 display:
   - platform: it8951

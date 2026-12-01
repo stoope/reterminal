@@ -14,12 +14,13 @@ If Wi-Fi can't connect, the device opens a "reTerminal E1003 Setup" hotspot (pas
 
 ## Behaviour
 
-- The clock redraws every minute with the fast DU waveform, touching only the clock area.
-- Departures are fetched every 2 minutes. The card counts down every minute and redraws with the GL16 waveform (greys, no flash) only when what it shows changes, its update time included.
-- Rain refreshes every 5 minutes (only the rain block redraws).
-- The Inside row's 24-hour lines use a sample every 10 minutes, kept in memory, so they start again after a restart.
-- Weather refreshes every 15 minutes with a full GC16 redraw, which also clears e-paper ghosting. The screen also fully redraws at midnight.
-- Next 7 days, Rain next 2 hours and Departures show on their title row when their data last updated successfully: "Updated 16:34", with the weekday if that was on an earlier day. The Next 7 days time also covers Next 24 hours and Outside now, which come from the same weather request. Failed fetches don't change it. When the last successful update is more than 40 minutes old for the weather, 12 for rain or 5 for departures, the label turns into a black pill.
+- The clock redraws on the minute with the fast DU waveform, touching only the clock area.
+- Departures and rain are fetched every minute, 5 seconds after the clock changes. Then only the blocks whose content changed redraw.
+- The departures card redraws with the GL16 waveform (greys, no flash) when what it shows changes, its update time included.
+- Buienradar makes a new rain frame every 5 minutes. The rain block redraws (GC16) only when one arrives, so checking every minute shows it within a minute.
+- The Inside row redraws with GL16 when the temperature or humidity it shows changes. Its 24-hour lines use a sample every 10 minutes, kept in memory, so they start again after a restart.
+- Weather refreshes on the quarter hour (:00, :15, :30 and :45), when Open-Meteo's current values move on, with a full GC16 redraw. That also clears e-paper ghosting and brings the new date at midnight.
+- Next 7 days, Rain next 2 hours and Departures show on their title row when their data last updated successfully: "Updated 16:34", with the weekday if that was on an earlier day. The Next 7 days time also covers Next 24 hours and Outside now, which come from the same weather request. Failed fetches don't change it, and neither does fetching the same rain frame again. When the last successful update is more than 40 minutes old for the weather, 12 for rain or 2½ for departures, the label turns into a black pill.
 - Any of the three buttons fetches fresh data and redraws everything.
 
 ## Departures

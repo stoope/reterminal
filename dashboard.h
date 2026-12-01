@@ -100,7 +100,8 @@ struct Weather {
 
 struct Rain {
   bool valid{false};
-  time_t updated{0};  // last successful update (UTC epoch), 0 until the first
+  time_t updated{0};  // when the newest frame arrived (UTC epoch), 0 until the first
+  uint32_t frame{0};  // counts new frames; the block redraws for each
   std::vector<float> mm_per_hour;
   std::vector<std::string> times;
 };
@@ -131,21 +132,53 @@ struct History {
   int next{0};   // slot for the next sample
 };
 
-// What the next display update redraws. Only the drawn area is refreshed on
-// the panel, so the clock tick and the rain and departure refreshes leave the
-// rest untouched.
-enum class Region : uint8_t { FULL, CLOCK, RAIN, TRANSIT };
+// What a display update redraws. Only the drawn area is refreshed on the
+// panel, so the clock tick and the departures, Inside and rain redraws leave
+// the rest untouched.
+enum class Region : uint8_t { FULL, CLOCK, RAIN, TRANSIT, INSIDE };
 
 struct State {
   Weather weather;
   Rain rain;
   Transit transit;
   std::string transit_drawn;  // what the departures card shows now, see transit_signature()
+  std::string inside_drawn;   // the same for the Inside row
+  std::string rain_drawn;     // and the rain block
   History history;
-  Region region{Region::FULL};
+  Region region{Region::FULL};  // what the next display update draws
+  bool region_pending{false};   // set until the display lambda has drawn it
+  uint8_t queue{0};             // regions waiting for their turn, a bit each
 };
 
 inline State state;
+
+// Redraw queue, drained by the YAML "redraw" script. The panel keeps only one
+// waiting update, and a newer request replaces it, so regions wait here and go
+// to the panel one at a time. A full redraw covers all the others.
+inline uint8_t region_bit(Region r) { return 1u << static_cast<uint8_t>(r); }
+
+inline void request(Region r) {
+  if (r == Region::FULL)
+    state.queue = 0;
+  else if (state.queue & region_bit(Region::FULL))
+    return;
+  state.queue |= region_bit(r);
+}
+
+inline bool queued() { return state.queue != 0; }
+
+// Hands the next waiting region to the display lambda: a full redraw first,
+// then the clock, departures, Inside and rain.
+inline void take_next() {
+  for (Region r : {Region::FULL, Region::CLOCK, Region::TRANSIT, Region::INSIDE, Region::RAIN}) {
+    if (state.queue & region_bit(r)) {
+      state.queue &= ~region_bit(r);
+      state.region = r;
+      state.region_pending = true;
+      return;
+    }
+  }
+}
 
 inline void record_inside(float temp, float humidity) {
   if (std::isnan(temp) || std::isnan(humidity))
@@ -463,8 +496,13 @@ inline bool parse_buienradar(const std::string &body) {
   }
   if (rain.empty())
     return false;
+  // Buienradar makes a new frame every 5 minutes. Fetching the same one again
+  // isn't an update, so the label keeps the time the frame arrived.
+  if (state.rain.valid && rain == state.rain.mm_per_hour && times == state.rain.times)
+    return true;
   state.rain.valid = true;
   state.rain.updated = ::time(nullptr);
+  state.rain.frame++;
   state.rain.mm_per_hour = rain;
   state.rain.times = times;
   return true;
@@ -611,10 +649,10 @@ inline std::string fit_text(Display &it, BaseFont *font, const char *text, int m
 // Update labels: when a card's data last updated successfully; failed fetches
 // don't change it. Once that update is older than the card's max age (seconds)
 // the label turns into a black pill. Each age falls between two and three
-// refreshes, so a single failed fetch doesn't trip it.
-constexpr int WEATHER_MAX_AGE = 40 * 60;  // Open-Meteo, refreshed every 15 minutes
-constexpr int RAIN_MAX_AGE = 12 * 60;     // Buienradar, every 5 minutes
-constexpr int TRANSIT_MAX_AGE = 5 * 60;   // OVapi, every 2 minutes
+// updates, so one missed update doesn't trip it.
+constexpr int WEATHER_MAX_AGE = 40 * 60;  // Open-Meteo, fetched every 15 minutes
+constexpr int RAIN_MAX_AGE = 12 * 60;     // Buienradar, a new frame every 5 minutes
+constexpr int TRANSIT_MAX_AGE = 150;      // OVapi, fetched every minute
 
 inline const char *const SHORT_DAYS[7] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
 
@@ -651,6 +689,17 @@ inline void draw_updated(Display &it, const Assets &a, int right, int baseline, 
   const int w = text_width(it, a.label, text) + 24;
   fill_round_rect(it, right - w, baseline - 25, w, 34, 10, BLACK);
   it.print(right - 12, baseline, a.label, WHITE, TextAlign::BASELINE_RIGHT, text, BLACK);
+}
+
+// The label as part of a block's signature, so the block redraws when its
+// label changes: "|Updated 16:34", "|stale Updated 16:34" past max_age, or
+// nothing before the first update.
+inline std::string label_signature(time_t updated, const esphome::ESPTime &now, int max_age) {
+  char label[32];
+  bool stale = false;
+  if (!updated_label(updated, now, max_age, label, sizeof(label), &stale))
+    return "";
+  return std::string(stale ? "|stale " : "|") + label;
 }
 
 // ---------------------------------------------------------------------------
@@ -791,6 +840,20 @@ inline std::string range_text(float lo, float hi, bool temperature) {
   return buf;
 }
 
+// Everything the Inside row shows: the readings as printed and the 24-hour
+// lines, which move on with each new sample. The row redraws when this changes.
+inline std::string inside_signature(float temp, float humidity) {
+  const History &h = state.history;
+  std::string s = temp_text(temp, true) + '|';
+  s += std::isnan(humidity) ? std::string("—") : std::to_string(static_cast<int>(lroundf(humidity)));
+  s += '|' + std::to_string(h.count) + '|' + std::to_string(h.next);
+  return s;
+}
+
+inline bool inside_changed(float temp, float humidity) {
+  return inside_signature(temp, humidity) != state.inside_drawn;
+}
+
 // Inside row: the title, then temperature and humidity, each with its 24-hour
 // line and range. The title and the two groups sit SPACE apart, the same as the
 // card's side padding, and the two lines stretch to share the rest equally.
@@ -798,6 +861,7 @@ inline void draw_inside(Display &it, const Assets &a, float temp, float humidity
   constexpr int SPARK_H = 40, GAP = 20, SPACE = 32;
   const int x = col_x(0), width = span_w(8);
   card(it, x, INSIDE_Y, width, INSIDE_H);
+  state.inside_drawn = inside_signature(temp, humidity);
   const int left = x + 37, right = x + width - 37;
 
   const History &h = state.history;
@@ -869,18 +933,13 @@ inline int upcoming(const esphome::ESPTime &now, Upcoming *out, int max_rows) {
 constexpr int TRANSIT_H = RAIN_Y + RAIN_H - ROW2_Y;  // 884 px
 constexpr int TRANSIT_ROWS = 11;
 
-// Everything the card shows, its update label included; the minute tick
-// redraws it only when this changes.
+// Everything the card shows, its update label included; it redraws only when
+// this changes.
 inline std::string transit_signature(const esphome::ESPTime &now) {
   Upcoming rows[TRANSIT_ROWS];
   const int n = upcoming(now, rows, TRANSIT_ROWS);
   std::string s = state.transit.valid ? "ok" : "wait";
-  char label[32];
-  bool stale = false;
-  if (updated_label(state.transit.updated, now, TRANSIT_MAX_AGE, label, sizeof(label), &stale)) {
-    s += stale ? "|stale " : "|";
-    s += label;
-  }
+  s += label_signature(state.transit.updated, now, TRANSIT_MAX_AGE);
   for (int i = 0; i < n; i++) {
     s += '|';
     s += static_cast<char>('0' + rows[i].dep->stop);
@@ -1013,9 +1072,18 @@ inline void draw_days(Display &it, const Assets &a, const esphome::ESPTime &now)
   }
 }
 
+// What the rain block shows: the frame and its update label. The block
+// redraws when this changes.
+inline std::string rain_signature(const esphome::ESPTime &now) {
+  return std::to_string(state.rain.frame) + label_signature(state.rain.updated, now, RAIN_MAX_AGE);
+}
+
+inline bool rain_changed(const esphome::ESPTime &now) { return rain_signature(now) != state.rain_drawn; }
+
 inline void draw_rain(Display &it, const Assets &a, const esphome::ESPTime &now) {
   const Rain &r = state.rain;
   card(it, col_x(0), RAIN_Y, span_w(8), RAIN_H);
+  state.rain_drawn = rain_signature(now);
   title(it, a, 69, RAIN_Y + 50, "RAIN NEXT 2 HOURS");
   // Chart: baseline 122 px down, bars full height (110 px) at 3 mm/h.
   const int sx = 69, sy = RAIN_Y + 67, sw = 1120;
@@ -1062,12 +1130,17 @@ inline void draw_rain(Display &it, const Assets &a, const esphome::ESPTime &now)
 // panel refreshes just that area.
 inline void draw(Display &it, const Assets &a, const esphome::ESPTime &now, float inside_temp,
                  float inside_humidity) {
-  Region region = state.region;
+  const Region region = state.region;
   state.region = Region::FULL;
+  state.region_pending = false;
   switch (region) {
     case Region::CLOCK:
       it.filled_rectangle(16, 104, 1216, 356, WHITE);
       draw_clock(it, a, now);
+      return;
+    case Region::INSIDE:
+      it.filled_rectangle(col_x(0), INSIDE_Y, span_w(8), INSIDE_H, WHITE);
+      draw_inside(it, a, inside_temp, inside_humidity);
       return;
     case Region::RAIN:
       it.filled_rectangle(col_x(0), RAIN_Y, span_w(8), RAIN_H, WHITE);
