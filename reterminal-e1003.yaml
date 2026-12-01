@@ -282,7 +282,14 @@ script:
           condition:
             lambda: "return dash::queued();"
           then:
-            - lambda: "dash::take_next();"
+            - lambda: |-
+                dash::take_next();
+                // Every full_update_every updates the driver refreshes the whole
+                // screen with GC16 on its own. Setting it seeds the count to trip
+                // on the next update, so a full redraw is that refresh and starts
+                // the count again; at 15-minute intervals it never runs out.
+                if (dash::state.region == dash::Region::FULL)
+                  id(epd).set_full_update_every(255);  // as full_update_every below
             - it8951.update:
                 id: epd
                 mode: !lambda |-
