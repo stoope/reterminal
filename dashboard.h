@@ -202,7 +202,7 @@ inline float history_at(const float *values, int i) {
 struct Assets {
   esphome::font::Font *clock;  // glyph metrics are needed to place the colon
   BaseFont *date, *temp_big, *title, *cond, *body, *sun, *inside, *label, *hour, *hour_temp,
-      *day_lo, *small, *rain_bold, *stop, *minutes, *minutes_unit, *dest;
+      *day_lo, *rain_bold, *stop, *minutes, *minutes_unit, *dest;
   BaseImage *icon_now[ICON_COUNT];   // outside now: 168 px icons trimmed to their ink
   BaseImage *icon_hour[ICON_COUNT];  // 80 px, next 24 hours
   BaseImage *icon_day[ICON_COUNT];   // 52 px, next 7 days
@@ -1080,18 +1080,25 @@ inline std::string rain_signature(const esphome::ESPTime &now) {
 
 inline bool rain_changed(const esphome::ESPTime &now) { return rain_signature(now) != state.rain_drawn; }
 
+// Rain bar height for a rate, on a log scale the way radar maps show
+// intensity, so light rain stays visible: 55 px per tenfold rate, which makes
+// 0.1 mm/h 17 px, 1 mm/h 72 px and 5 mm/h or more the full 110 px.
+inline int rain_bar_height(float mm_per_hour) {
+  const int h = static_cast<int>(lroundf(55.0f * log10f(mm_per_hour / 0.05f)));
+  return std::max(6, std::min(110, h));
+}
+
 inline void draw_rain(Display &it, const Assets &a, const esphome::ESPTime &now) {
   const Rain &r = state.rain;
   card(it, col_x(0), RAIN_Y, span_w(8), RAIN_H);
   state.rain_drawn = rain_signature(now);
   title(it, a, 69, RAIN_Y + 50, "RAIN NEXT 2 HOURS");
-  // Chart: baseline 122 px down, bars full height (110 px) at 3 mm/h.
-  const int sx = 69, sy = RAIN_Y + 67, sw = 1120;
+  // Chart: bars stand on a baseline 122 px down. Dashed guides, without labels,
+  // mark 1 mm/h (moderate) and 2.5 mm/h (heavy).
+  const int sx = 69, sy = RAIN_Y + 67, sw = 1120, base = sy + 122;
   draw_updated(it, a, sx + sw, RAIN_Y + 50, r.updated, now, RAIN_MAX_AGE);
-  dashed_hline(it, sx, sx + sw, sy + 30, G99);
-  dashed_hline(it, sx, sx + sw, sy + 85, G99);
-  it.print(sx + sw - 4, sy + 24, a.small, G55, TextAlign::BASELINE_RIGHT, "heavy", WHITE);
-  it.print(sx + sw - 4, sy + 79, a.small, G55, TextAlign::BASELINE_RIGHT, "moderate", WHITE);
+  dashed_hline(it, sx, sx + sw, base - rain_bar_height(1.0f), G99);
+  dashed_hline(it, sx, sx + sw, base - rain_bar_height(2.5f), G99);
 
   if (r.valid) {
     const int n = r.mm_per_hour.size();
@@ -1103,8 +1110,8 @@ inline void draw_rain(Display &it, const Assets &a, const esphome::ESPTime &now)
       if (v <= 0)
         continue;
       any_rain = true;
-      int h = std::max(6, static_cast<int>(lroundf(std::min(1.0f, v / 3.0f) * 110)));
-      it.filled_rectangle(sx + static_cast<int>(i * step) + 4, sy + 122 - h, bar_w, h, BLACK);
+      const int h = rain_bar_height(v);
+      it.filled_rectangle(sx + static_cast<int>(i * step) + 4, base - h, bar_w, h, BLACK);
     }
     // Every 15 minutes; the first and last labels sit flush with the chart edges.
     for (int i = 0; i < n; i += 3) {

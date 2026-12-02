@@ -246,10 +246,8 @@
             <span style="font-size: 24px; font-weight: 500; color: #555555; white-space: nowrap">Updated 16:33</span>
           </div>
           <svg viewBox="0 0 1120 158" width="1120" height="158" role="img" aria-label="Light rain expected from 17:05 to 17:50, heaviest around 17:25, dry after that" style="display: block; font-family: 'Inter', sans-serif">
-            <path d="M0 30.3H1120M0 85.3H1120" fill="none" stroke="#999999" stroke-width="2" stroke-dasharray="8 10"></path>
-            <text x="1116" y="24" font-size="22" font-weight="600" fill="#555555" text-anchor="end">heavy</text>
-            <text x="1116" y="79" font-size="22" font-weight="600" fill="#555555" text-anchor="end">moderate</text>
-            <path d="M272.8,116.0h36.8v6.0h-36.8zM317.6,111.0h36.8v11.0h-36.8zM362.4,100.0h36.8v22.0h-36.8zM407.2,89.0h36.8v33.0h-36.8zM452.0,78.0h36.8v44.0h-36.8zM496.8,85.3h36.8v36.7h-36.8zM541.6,96.3h36.8v25.7h-36.8zM586.4,107.3h36.8v14.7h-36.8zM631.2,114.7h36.8v7.3h-36.8zM676.0,116.0h36.8v6.0h-36.8z" fill="#000000"></path>
+            <path d="M0 28.6H1120M0 50.4H1120" fill="none" stroke="#999999" stroke-width="2" stroke-dasharray="8 10"></path>
+            <path d="M272.8,105.4h36.8v16.6h-36.8zM317.6,79.2h36.8v42.8h-36.8zM362.4,62.6h36.8v59.4h-36.8zM407.2,53.0h36.8v69.0h-36.8zM452.0,46.1h36.8v75.9h-36.8zM496.8,50.4h36.8v71.6h-36.8zM541.6,59.0h36.8v63.0h-36.8zM586.4,72.3h36.8v49.7h-36.8zM631.2,88.9h36.8v33.1h-36.8zM676.0,105.4h36.8v16.6h-36.8z" fill="#000000"></path>
             <path d="M0 122H1120" fill="none" stroke="#000000" stroke-width="3"></path>
             <text x="0" y="152" font-size="26" font-weight="700" fill="#000000" text-anchor="start">16:35</text>
             <text x="156.8" y="152" font-size="26" font-weight="500" fill="#444444" text-anchor="middle">16:50</text>
@@ -298,7 +296,7 @@
     <li>The Outside now icon is trimmed to its ink and right-aligned to the text edge, centred on the temperature row.</li>
     <li>Next 24 hours spreads its 8 items edge to edge: the first starts at the title's left edge, the last ends at the right text edge.</li>
     <li>Departures: eleven rows (58 px high, 14 px apart, ending at the bottom text edge) sorted by time, each naming its stop in grey under the destination, with a badge style per stop (filled, outlined, light grey); there is no legend. A trip that calls at more than one of the stops is listed once, at the stop it reaches first. All badges take the width of the widest line number (at least 60 px) so destinations line up; long destinations and stop names end in an ellipsis before the minutes. 0 minutes reads "now".</li>
-    <li>Rain chart: the first time label sits flush left and the last flush right; the others are centred under their bar.</li>
+    <li>Rain chart: the first time label sits flush left and the last flush right; the others are centred under their bar. The two dashed guides have no labels.</li>
     <li>The clock uses tabular figures: each digit is centred in a fixed-width cell so the time doesn't shift as it changes.</li>
   </ul>
 
@@ -322,7 +320,6 @@
         <tr><td>Line badges</td><td>Inter</td><td>28 / 700</td><td>44 px high, 11 px radius: white on black for the first stop, black with a 3 px outline for the second, black on light grey for the third</td></tr>
         <tr><td>Details, conditions, chart times</td><td>Inter</td><td>26 / 500</td><td>#444444; sunrise, sunset and outside humidity 26 / 600 black; first chart time 26 / 700 black</td></tr>
         <tr><td>Labels, Inside 24-hour ranges, update times</td><td>Inter</td><td>24 / 500</td><td>#555555; an out-of-date update time is white on a black pill</td></tr>
-        <tr><td>Chart guide labels</td><td>Inter</td><td>22 / 600</td><td>#555555</td></tr>
         <tr><td>Departure stop names</td><td>Inter</td><td>20 / 500</td><td>#555555, under the destination</td></tr>
       </tbody>
     </table>
@@ -336,7 +333,7 @@
       <tbody>
         <tr><td><span class="swatch" style="background: #000000"></span><code>#000000</code></td><td>Text, borders, icons, bars, line badges of the first two stops, out-of-date update pills</td></tr>
         <tr><td><span class="swatch" style="background: #444444"></span><code>#444444</code></td><td>Details, conditions, hourly times, chart times</td></tr>
-        <tr><td><span class="swatch" style="background: #555555"></span><code>#555555</code></td><td>Labels, daily low, chart guide labels, departure stop names, update times</td></tr>
+        <tr><td><span class="swatch" style="background: #555555"></span><code>#555555</code></td><td>Labels, daily low, departure stop names, update times</td></tr>
         <tr><td><span class="swatch" style="background: #999999"></span><code>#999999</code></td><td>Dashed rain guides</td></tr>
         <tr><td><span class="swatch" style="background: #bbbbbb"></span><code>#BBBBBB</code></td><td>Line badges for the third departure stop</td></tr>
         <tr><td><span class="swatch" style="background: #ffffff"></span><code>#FFFFFF</code></td><td>Paper</td></tr>
@@ -359,7 +356,7 @@
         <tr><td>Next 7 days</td><td>Open-Meteo <code>daily</code>, the 7 days after today</td></tr>
         <tr><td>Inside</td><td>On-board SHT4x sensor. The 24-hour lines and ranges come from a sample every 10 minutes kept in memory, so they start empty after a restart</td></tr>
         <tr><td>Departures</td><td>OVapi <code>/tpc/&lt;codes&gt;</code> for one platform (direction) per stop, up to three stops, every minute: <code>LinePublicNumber</code>, <code>DestinationName50</code>, <code>ExpectedDepartureTime</code> (live). Trips that end at the stop and passed or cancelled ones are skipped; a trip calling at several of the stops shows only at the first, by <code>UserStopOrderNumber</code>. The next 11 count down every minute; stop names come from the configuration</td></tr>
-        <tr><td>Rain next 2 hours</td><td>Buienradar <code>raintext</code> in 5-minute steps, checked every minute for a new frame; mm/h = 10^((value − 109) / 32). Bars reach full height at 3 mm/h; guides at 1 mm/h (moderate) and 2.5 mm/h (heavy). A dry forecast shows "No rain expected".</td></tr>
+        <tr><td>Rain next 2 hours</td><td>Buienradar <code>raintext</code> in 5-minute steps, checked every minute for a new frame; mm/h = 10^((value − 109) / 32). Bars use a log scale, the way radar maps show intensity, so light rain stays visible: 55 px per tenfold rate, from 17 px at 0.1 mm/h to the full 110 px at 5 mm/h. Dashed guides, without labels, at 1 mm/h (moderate) and 2.5 mm/h (heavy). A dry forecast shows "No rain expected".</td></tr>
         <tr><td>Update times</td><td>The time each card's source last returned usable data: Open-Meteo on Next 7 days (the same request fills Next 24 hours and Outside now), Buienradar for Rain next 2 hours, OVapi for Departures. Failed fetches leave it unchanged, and so does the same rain frame fetched again</td></tr>
       </tbody>
     </table>

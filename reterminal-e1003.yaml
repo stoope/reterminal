@@ -329,7 +329,6 @@ display:
       a.hour = id(font_hour);
       a.hour_temp = id(font_hour_temp);
       a.day_lo = id(font_day_lo);
-      a.small = id(font_small);
       a.rain_bold = id(font_rain_bold);
       a.stop = id(font_stop);
       a.minutes = id(font_minutes);
@@ -413,11 +412,6 @@ font:
     size: 28
     bpp: 4
     glyphs: ["0123456789:-"]
-  - id: font_small
-    file: "gfonts://Inter@600"
-    size: 22
-    bpp: 4
-    glyphs: ["heavymodrt"]
   - id: font_body
     file: "gfonts://Inter@500"
     size: 26
