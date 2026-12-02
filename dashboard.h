@@ -1104,12 +1104,10 @@ inline void draw_rain(Display &it, const Assets &a, const esphome::ESPTime &now)
     const int n = r.mm_per_hour.size();
     const float step = sw / float(n);
     const int bar_w = static_cast<int>(step) - 8;
-    bool any_rain = false;
     for (int i = 0; i < n; i++) {
       float v = r.mm_per_hour[i];
       if (v <= 0)
         continue;
-      any_rain = true;
       const int h = rain_bar_height(v);
       it.filled_rectangle(sx + static_cast<int>(i * step) + 4, base - h, bar_w, h, BLACK);
     }
@@ -1124,8 +1122,6 @@ inline void draw_rain(Display &it, const Assets &a, const esphome::ESPTime &now)
         it.print(sx + static_cast<int>(lroundf(i * step + step / 2)), sy + 152, a.body, G44,
                  TextAlign::BASELINE_CENTER, t, WHITE);
     }
-    if (!any_rain)
-      it.print(sx + sw / 2, sy + 80, a.body, G55, TextAlign::BASELINE_CENTER, "No rain expected", WHITE);
   } else {
     it.print(sx + sw / 2, sy + 80, a.body, G55, TextAlign::BASELINE_CENTER, "Waiting for Buienradar", WHITE);
   }
